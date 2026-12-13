@@ -8,7 +8,8 @@ It answers "is this item better?" in plain words and hides the expert tabs until
 1. Download the official **portable** Path of Building for PoE2 (the `.zip`, not the installer) from
    https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases
 2. Unzip it into a new folder, for example `C:\Games\PoB2-Simple`.
-3. Unzip **PoB2-SimpleMode-patch.zip** into that same folder. Choose **Replace** when Windows asks.
+3. Download **PoB2-SimpleMode-patch.zip** from https://github.com/marcusp619/PathOfBuilding-PoE2/raw/main/tester/PoB2-SimpleMode-patch.zip
+   and unzip it into that same folder. Choose **Replace** when Windows asks.
 4. Run `Path of Building-PoE2.exe`. If a small "Update available" message appears in the bottom-left, click it and let it restart.
 
 From then on, fixes arrive automatically through that same update message.

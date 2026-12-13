@@ -1,4 +1,53 @@
-# Path of Building 2 Community
+# Path of Building 2 — Simple mode (tester build)
+
+**A beginner-friendly version of Path of Building for Path of Exile 2.**
+It tells you in plain words whether an item is better, which gear slot to fix first, and finds upgrades on the trade site for you.
+Built on top of [Path of Building 2 Community](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2); all the calculations are theirs.
+
+> This is a test build for friends. Thanks for trying it! Your feedback decides what changes next.
+
+## Install (Windows, about 3 minutes)
+
+1. Download the official **portable** Path of Building for PoE2 (the `.zip`, not the installer) from the
+   [Path of Building 2 releases page](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases).
+2. Unzip it into a new folder, for example `C:\Games\PoB2-Simple`.
+3. Download **[PoB2-SimpleMode-patch.zip](https://github.com/marcusp619/PathOfBuilding-PoE2/raw/main/tester/PoB2-SimpleMode-patch.zip)**
+   and unzip it into that same folder. Choose **Replace** when Windows asks.
+4. Run `Path of Building-PoE2.exe`. If a small "Update available" message appears in the bottom-left, click it and let it restart.
+
+That's it. New fixes arrive automatically through that same update message.
+
+## What to try
+
+1. **Get your character in:** click **Bring in my character** and sign in with your Path of Exile account, or **Paste a build from a guide** (copy the build code or pobb.in / pob.codes link first).
+2. **Follow the "What's next" checklist** in the side bar. **Show me around** replays a quick tour of the Gear screen.
+3. **Pick what you're fighting** in the side bar: **Fighting: Maps / Boss / Pinnacle**.
+4. **Is this item better?** In game, hover an item and press **Ctrl+C**. In Path of Building open **Gear** and press **Ctrl+V**.
+   The item card says **Upgrade**, **Sidegrade** or **Downgrade**, shows the Damage and Survivability change, and warns you if a resistance drops or you'd miss a requirement.
+5. **Which slot should I fix?** On the Gear screen, the coloured square next to each slot means red = empty, orange = one of your weakest items, green = fine.
+   Hover a slot to see what to look for. **Shop first** names the slot to upgrade first.
+6. **Find me an upgrade:** pick a slot, what you want more of, and a budget. Results open in the Trader, best value first, each marked Upgrade, Sidegrade or Downgrade.
+   Sign in under Import to see results inside Path of Building; otherwise you get a link to the trade site.
+7. **Want every tab and number?** Click **Advanced view**. Click **Simple view** to go back.
+
+## Tell me how it went
+
+Send me a message with:
+
+- How long steps 1, 4 and 6 took.
+- The most confusing moment, in your own words.
+- A screenshot of anything that looks wrong or cut off.
+
+## Good to know
+
+- Builds you make here open in the normal Path of Building and the other way round.
+- Simple mode only changes what you see. The damage and defence numbers are the same as normal Path of Building.
+- Windows only for now.
+
+---
+
+# About Path of Building 2 Community
+
 ## Welcome to Path of Building 2, an offline build planner for Path of Exile 2!
 
 <p float="middle">

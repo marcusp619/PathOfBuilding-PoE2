@@ -16,13 +16,18 @@ From then on, fixes arrive automatically through that same update message.
 ## What to try
 
 1. Click **Bring in my character** and sign in with your Path of Exile account, or **Paste a build from a guide**.
-2. Pick what you're fighting in the side bar (**Fighting: Maps / Boss / Pinnacle**).
-3. In game, hover an item and press **Ctrl+C**. In PoB open **Gear** and press **Ctrl+V**.
-   The top of the item card says **Upgrade**, **Sidegrade** or **Downgrade**, with Damage and Survivability changes and any resistance or requirement problems.
-4. Want every tab and number? Click **Advanced view**. Click **Simple view** to go back.
+2. Follow the **What's next** checklist in the side bar. **Show me around** replays the quick tour of the Gear screen.
+3. Pick what you're fighting in the side bar (**Fighting: Maps / Boss / Pinnacle**).
+4. **Is this item better?** In game, hover an item and press **Ctrl+C**. In PoB open **Gear** and press **Ctrl+V**.
+   The item card says **Upgrade**, **Sidegrade** or **Downgrade**, with Damage and Survivability changes and any resistance or requirement problems.
+5. **Which slot should I fix?** On the Gear screen, the coloured squares next to each slot mean red = empty, orange = one of your weakest items, green = fine.
+   Hover a slot to see what to look for. **Shop first** names the slot to upgrade first.
+6. **Find me an upgrade:** pick a slot, what you want more of, and a budget. Results open in the Trader, best value first, with Upgrade/Sidegrade marks.
+   Sign in under Import to see results inside PoB; otherwise you get a link to the trade site.
+7. Want every tab and number? Click **Advanced view**. Click **Simple view** to go back.
 
 ## Tell us
 
-- How long did step 1 and step 3 take?
+- How long did steps 1, 4 and 6 take?
 - What was the most confusing moment? Your exact words help most.
 - A screenshot of anything that looks wrong.

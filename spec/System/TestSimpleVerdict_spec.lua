@@ -39,6 +39,12 @@ describe("Simple mode verdict", function()
 		assert.are.equal("SIDEGRADE", SimpleVerdict.Evaluate(base, new, "BALANCED").verdict)
 	end)
 
+	it("treats any gain into an empty slot as an upgrade", function()
+		local base, new = output(), output({ TotalEHP = 5100 }) -- +2% ehp only
+		assert.are.equal("SIDEGRADE", SimpleVerdict.Evaluate(base, new).verdict)
+		assert.are.equal("UPGRADE", SimpleVerdict.Evaluate(base, new, nil, true).verdict)
+	end)
+
 	it("falls back to combined DPS when full DPS is missing", function()
 		local r = SimpleVerdict.Evaluate(output({ FullDPS = 0 }), output({ FullDPS = 0, CombinedDPS = 1080 }))
 		assert.are.near(20, r.damagePct, 0.001)

@@ -3722,11 +3722,11 @@ function ItemsTabClass:FormatItemSource(text)
 end
 
 -- Simple mode: plain-language "is this better?" block, shown above the detailed stat changes.
-function ItemsTabClass:AddSimpleVerdict(tooltip, calcBase, output, slotLabel)
+function ItemsTabClass:AddSimpleVerdict(tooltip, calcBase, output, slotLabel, emptySlot)
 	if not main.simpleMode or not output then
 		return
 	end
-	local result = SimpleVerdict.Evaluate(calcBase, output, main.simpleGoal)
+	local result = SimpleVerdict.Evaluate(calcBase, output, main.simpleGoal, emptySlot)
 	tooltip:AddSeparator(14)
 	for _, line in ipairs(SimpleVerdict.FormatLines(result, slotLabel)) do
 		tooltip:AddLine(line.size, line.text)
@@ -4510,7 +4510,7 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			if slot then
 				local selItem, output = getReplacedItemAndOutput(slot)
 				if item ~= selItem then
-					self:AddSimpleVerdict(tooltip, calcBase, output, slot.label or slot.slotName)
+					self:AddSimpleVerdict(tooltip, calcBase, output, (selItem and "your " or "empty ") .. (slot.label or slot.slotName), not selItem)
 				end
 				addCompareForSlot(slot, selItem, output)
 			end
@@ -4586,7 +4586,7 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 		-- Simple mode: one verdict against the best slot, then only that slot's details
 		local best = slots[1]
 		if main.simpleMode and best and item ~= best.selItem then
-			self:AddSimpleVerdict(tooltip, calcBase, best.output, best.compareSlot.label or best.compareSlot.slotName)
+			self:AddSimpleVerdict(tooltip, calcBase, best.output, (best.selItem and "your " or "empty ") .. (best.compareSlot.label or best.compareSlot.slotName), not best.selItem)
 			addCompareForSlot(best.compareSlot, best.selItem, best.output)
 			return
 		end

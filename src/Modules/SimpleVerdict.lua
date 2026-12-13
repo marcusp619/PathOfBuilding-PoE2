@@ -94,7 +94,8 @@ end
 -- Compare two calculation outputs.
 -- Returns a table: verdict ("UPGRADE", "SIDEGRADE", "DOWNGRADE"), hasWarnings, damagePct, survivalPct,
 -- score, warnings, damageKnown.
-function SimpleVerdict.Evaluate(baseOutput, newOutput, goalId)
+-- Filling an empty slot with anything that helps counts as an upgrade (emptySlot = true).
+function SimpleVerdict.Evaluate(baseOutput, newOutput, goalId, emptySlot)
 	local goal = goalById[goalId or "BALANCED"] or goalById.BALANCED
 	local result = { }
 	result.damagePct = percentChange(SimpleVerdict.DamageOf(baseOutput), SimpleVerdict.DamageOf(newOutput))
@@ -107,9 +108,10 @@ function SimpleVerdict.Evaluate(baseOutput, newOutput, goalId)
 		result.score = result.damagePct or result.survivalPct or 0
 	end
 
-	if result.score > SimpleVerdict.threshold then
+	local threshold = emptySlot and 0 or SimpleVerdict.threshold
+	if result.score > threshold then
 		result.verdict = "UPGRADE"
-	elseif result.score < -SimpleVerdict.threshold then
+	elseif result.score < -threshold then
 		result.verdict = "DOWNGRADE"
 	else
 		result.verdict = "SIDEGRADE"
@@ -146,7 +148,7 @@ function SimpleVerdict.FormatLines(result, slotLabel)
 		color = "WARNING"
 	end
 	if slotLabel then
-		text = text .. "^7  (vs your " .. slotLabel .. ")"
+		text = text .. "^7  (vs " .. slotLabel .. ")"
 	end
 	t_insert(lines, { size = 20, text = colorCodes[color] .. text })
 	if result.damageKnown then

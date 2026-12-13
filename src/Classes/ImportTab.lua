@@ -571,6 +571,7 @@ function ImportTabClass:Load(xml, fileName)
 		end
 	end
 	self.lastCharacterHash = xml.attrib.lastCharacterHash
+	self.lastItemsImport = tonumber(xml.attrib.lastItemsImport)
 end
 
 function ImportTabClass:Save(xml)
@@ -579,6 +580,7 @@ function ImportTabClass:Save(xml)
 		lastLeague = self.lastLeague,
 		lastAccountHash = self.lastAccountHash,
 		lastCharacterHash = self.lastCharacterHash,
+		lastItemsImport = self.lastItemsImport and tostring(self.lastItemsImport),
 		exportParty = tostring(self.controls.enablePartyExportBuffs.state),
 		useGeneratedItemText = tostring(self.controls.buildPlannerUseGeneratedItemText.state),
 		importLink = self.importLink
@@ -1095,6 +1097,8 @@ end
 
 function ImportTabClass:ImportItemsAndSkills(charData)
 	local charItemData = charData.equipment
+	-- Simple mode: remember when gear was last pulled in, so comparisons can warn when it's stale
+	self.lastItemsImport = os.time()
 	if self.controls.charImportItemsClearItems.state then
 		for _, slot in pairs(self.build.itemsTab.slots) do
 			if slot.selItemId ~= 0 and not slot.nodeId then

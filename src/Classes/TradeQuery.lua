@@ -951,6 +951,9 @@ function TradeQueryClass:UpdateDropdownList(row_idx)
 			end
 			local scorePercent = eval and self:GetResultScorePercent(eval[1])
 			local scoreDetail = scorePercent and s_format("%s%+.1f%%", scorePercent >= 0 and colorCodes.POSITIVE or colorCodes.NEGATIVE, scorePercent)
+			if main.simpleMode and scorePercent then
+				scoreDetail = self:SimpleResultDetail(eval[1], scorePercent) or scoreDetail
+			end
 			t_insert(dropdownLabels, {
 				label = colorCodes[item.rarity] .. item.name .. price,
 				detail = scoreDetail,
@@ -960,6 +963,39 @@ function TradeQueryClass:UpdateDropdownList(row_idx)
 	end
 	dropdown.selIndex = 1
 	dropdown:SetList(dropdownLabels)
+	if main.simpleMode and self.controls.pbNotice then
+		local band = SimpleVerdict.FormatPriceBand(self.resultTbl[row_idx])
+		if band then
+			self:SetNotice(self.controls.pbNotice, band)
+		end
+	end
+end
+
+-- Simple mode: "[+] Dmg +12% Surv +3%" style detail for a trade result
+function TradeQueryClass:SimpleResultDetail(evaluation, scorePercent)
+	local damage, survival
+	for _, detail in ipairs(evaluation.statDetails or { }) do
+		if detail.stat == "FullDPS" then
+			damage = detail.percentChange
+		elseif detail.stat == "TotalEHP" then
+			survival = detail.percentChange
+		end
+	end
+	local marker
+	if scorePercent > SimpleVerdict.threshold then
+		marker = colorCodes.POSITIVE .. "[+] "
+	elseif scorePercent < -SimpleVerdict.threshold then
+		marker = colorCodes.NEGATIVE .. "[-] "
+	else
+		marker = colorCodes.TIP .. "[=] "
+	end
+	local function pct(label, value)
+		if not value then
+			return ""
+		end
+		return s_format(" %s%s %s%+.0f%%", "^7", label, value >= 0 and colorCodes.POSITIVE or colorCodes.NEGATIVE, value)
+	end
+	return marker .. pct("Dmg", damage) .. pct("Surv", survival)
 end
 function TradeQueryClass:ResetResultRow(rowIdx)
 	self.itemIndexTbl[rowIdx] = nil

@@ -1164,6 +1164,26 @@ function TradeQueryGeneratorClass:RequestQuery(slot, context, statWeights, callb
 	self.requesterCallback = callback
 	self.requesterContext = context
 
+	-- Simple mode "Find me an upgrade" supplies its options directly, so skip the options popup
+	if self.simpleOptions then
+		local options = self.simpleOptions
+		self.simpleOptions = nil
+		self.tradeTypeIndex = context.controls.tradeTypeSelection.selIndex
+		local slotName = slot and slot.slotName or ""
+		if slotName:find("Weapon 1") or slotName:find("Weapon 2") or slotName:find("Helmet") or slotName:find("Body Armour") or slotName:find("Gloves") or slotName:find("Boots") then
+			self.lastAugmentBehaviour = "Copy Current"
+			options.includeRunes = false
+		end
+		if slotName:find("Amulet") then
+			self.lastAnointBehaviour = "Copy Current"
+		end
+		if context.slotTbl.unique then
+			options.special = { itemName = context.slotTbl.slotName }
+		end
+		self:StartQuery(slot, options)
+		return
+	end
+
 	local controls = { }
 	local options = { }
 	local popupHeight = 110

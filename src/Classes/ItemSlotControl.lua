@@ -87,12 +87,21 @@ function ItemSlotClass:ItemSlotControl(anchor, x, y, itemsTab, slotName, slotLab
 	self.tooltipFunc = function(tooltip, mode, index, itemId)
 		local item = itemsTab.items[self.items[index]]
 		-- not selControl.ListControl allows hover when All Items or Unique/Rare DB Sections are in focus
-		if main.popups[1] or mode == "OUT" or not item
+		if main.simpleMode and not item and not self.dropped and mode ~= "OUT" and not main.popups[1] and SimpleGear.GetResult(itemsTab, self.slotName) then
+			-- Simple mode: explain empty gear slots too
+			if tooltip:CheckForUpdate("empty", self.slotName, itemsTab.build.outputRevision) then
+				tooltip:AddLine(16, "^7" .. self.label .. ": empty")
+				itemsTab:AddSimpleSlotInfo(tooltip, self.slotName)
+			end
+		elseif main.popups[1] or mode == "OUT" or not item
 			or self.controls.noteButton and self:GetMouseOverControl() == self.controls.noteButton -- Note button has its own tooltip
 			or (not self.dropped and itemsTab.selControl and itemsTab.selControl ~= self.controls.activate and not itemsTab.selControl.ListControl) then
 			tooltip:Clear(true)
-			elseif tooltip:CheckForUpdate(item, launch.devModeAlt, itemsTab.build.outputRevision, IsKeyDown("SHIFT")) then
+			elseif tooltip:CheckForUpdate(item, launch.devModeAlt, itemsTab.build.outputRevision, IsKeyDown("SHIFT"), main.simpleMode) then
 			itemsTab:AddItemTooltip(tooltip, item, self)
+			if not self.dropped and item == itemsTab.items[self.selItemId] then
+				itemsTab:AddSimpleSlotInfo(tooltip, self.slotName)
+			end
 		end
 	end
 	self.label = slotLabel or slotName
@@ -169,6 +178,16 @@ function ItemSlotClass:Draw(viewPort)
 	local x, y = self:GetPos()
 	local width, height = self:GetSize()
 	DrawString(x + self.labelOffset, y + 2, "RIGHT_X", height - 4, "VAR", "^7"..self.label..":")
+	if main.simpleMode and not self.nodeId then
+		-- Simple mode: coloured marker for slot health (empty / weak / fine)
+		local result = SimpleGear.GetResult(self.itemsTab, self.slotName)
+		local color = result and result.status and SimpleGear.colors[result.status]
+		if color then
+			SetDrawColor(color[1], color[2], color[3])
+			DrawImage(nil, x - 125, y + 6, 8, 8)
+			SetDrawColor(1, 1, 1)
+		end
+	end
 	self.DropDownControl:Draw(viewPort)
 	self:DrawControls(viewPort)
 	if not main.popups[1] and self.nodeId and (self.dropped or (self:IsMouseOver() and (self.otherDragSource or not self.itemsTab.selControl))) then

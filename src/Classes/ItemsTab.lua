@@ -190,6 +190,60 @@ function ItemsTabClass:ItemsTab(build)
 		tooltip:AddLine(16, "^7similar or better items for this build")
 	end
 
+	-- Simple mode: "Find me an upgrade" next to the Trader, and a "shop this slot first" hint
+	self.simpleFinder = new("SimpleUpgradeFinder"):SimpleUpgradeFinder(self)
+	self.controls.priceDisplayItem.x = function()
+		return main.simpleMode and selectorsXOffset + 156 or selectorsXOffset
+	end
+	self.controls.priceDisplayItem.width = function()
+		return main.simpleMode and 154 or 310
+	end
+	self.controls.simpleFindUpgrade = new("ButtonControl"):ButtonControl({ "TOPLEFT", self, "TOPLEFT" }, { selectorsXOffset, 32, 152, 20 }, "Find me an upgrade", function()
+		self.simpleFinder:Open(SimpleGear.GetShopFirst(self))
+	end)
+	self.controls.simpleFindUpgrade.shown = function()
+		return main.simpleMode
+	end
+	self.controls.simpleFindUpgrade.tooltipText = "Pick a slot, what you want more of, and a budget.\nWe search the trade site and list the best value items first."
+	self.controls.simpleShopFirst = new("ButtonControl"):ButtonControl({ "TOPLEFT", self, "TOPLEFT" }, { selectorsXOffset, 56, 236, 18 }, "", function()
+		self.simpleFinder:Open(SimpleGear.GetShopFirst(self))
+	end)
+	self.controls.simpleShopFirst.label = function()
+		return colorCodes.WARNING .. "Shop first: ^7" .. (SimpleGear.GetShopFirst(self) or "")
+	end
+	self.controls.simpleShopFirst.shown = function()
+		return main.simpleMode and SimpleGear.GetShopFirst(self) ~= nil
+	end
+	self.controls.simpleShopFirst.tooltipText = "The slot where an upgrade should help you most right now (empty slots first, then your weakest item).\nClick to search the trade site for it."
+	-- Simple mode: three-step first-visit tour of the Gear screen
+	self.simpleTourSteps = {
+		{ target = function() return self.controls.simpleFindUpgrade end, title = "Find me an upgrade",
+			text = { "Pick a slot, what you want more of, and a budget.", "We search the trade site and show the best value first." } },
+		{ target = function() return self.slotAnchor end, offsetY = 8, title = "Your gear at a glance",
+			text = { "The squares on the left show each slot: red = empty,", "orange = one of your weakest items, green = fine.", "Hover any slot to see what to look for." } },
+		{ target = function() return self.anchorDisplayItem end, offsetY = 30, title = "Is this item better?",
+			text = { "In game, hover an item and press Ctrl+C.", "Then press Ctrl+V here. The card says Upgrade,", "Sidegrade or Downgrade, and warns about resists." } },
+	}
+	self.simpleTourStep = 1
+	self.controls.simpleTourNext = new("ButtonControl"):ButtonControl(nil, { 0, 0, 90, 20 }, "", function()
+		self.simpleTourStep = self.simpleTourStep + 1
+		if self.simpleTourStep > #self.simpleTourSteps then
+			self:EndSimpleTour()
+		end
+	end)
+	self.controls.simpleTourNext.label = function()
+		return self.simpleTourStep >= #self.simpleTourSteps and "Got it" or "Next"
+	end
+	self.controls.simpleTourNext.shown = function()
+		return self:IsSimpleTourActive()
+	end
+	self.controls.simpleTourSkip = new("ButtonControl"):ButtonControl({ "RIGHT", self.controls.simpleTourNext, "LEFT" }, { -6, 0, 90, 20 }, "Skip tour", function()
+		self:EndSimpleTour()
+	end)
+	self.controls.simpleTourSkip.shown = function()
+		return self:IsSimpleTourActive() and self.simpleTourStep < #self.simpleTourSteps
+	end
+
 	-- Runes that fit Martial Artist slots and have global effects.
 	local runeList = { helmet = {}, ["body armour"] = {}, gloves = {}, boots = {} }
 	for slotType, list in pairs(runeList) do
@@ -1484,6 +1538,10 @@ function ItemsTabClass:Draw(viewPort, inputEvents)
 	end
 	self.x = self.x - self.controls.scrollBarH.offset
 	self.y = self.y - self.controls.scrollBarV.offset
+	if main.simpleMode then
+		-- Simple mode: work out one gear slot's contribution per frame
+		SimpleGear.Step(self)
+	end
 
 	for _, event in ipairs(inputEvents) do
 		if event.type == "KeyDown" then
@@ -1593,6 +1651,7 @@ function ItemsTabClass:Draw(viewPort, inputEvents)
 	self.anchorDisplayItem:SetAnchor("TOPLEFT", main.portraitMode and self.controls.setManage or self.controls.itemList, "TOPRIGHT", 20, main.portraitMode and 0)
 
 	self:DrawControls(viewPort)
+	self:DrawSimpleTour(viewPort)
 	if self.controls.scrollBarH:IsShown() then
 		self.controls.scrollBarH:Draw(viewPort)
 	end
@@ -3722,17 +3781,89 @@ function ItemsTabClass:FormatItemSource(text)
 end
 
 -- Simple mode: plain-language "is this better?" block, shown above the detailed stat changes.
-function ItemsTabClass:AddSimpleVerdict(tooltip, calcBase, output, slotLabel, emptySlot)
+function ItemsTabClass:AddSimpleVerdict(tooltip, calcBase, output, slotLabel, emptySlot, item)
 	if not main.simpleMode or not output then
 		return
 	end
 	local result = SimpleVerdict.Evaluate(calcBase, output, main.simpleGoal, emptySlot)
+	if item and item == self.displayItem then
+		self.build.simpleProgress.checkedItem = true
+	end
+	local lastImport = self.build.importTab.lastItemsImport
+	local extra = {
+		unsupported = SimpleVerdict.CountUnsupported(item),
+		staleDays = lastImport and m_floor((os.time() - lastImport) / 86400) or nil,
+	}
 	tooltip:AddSeparator(14)
-	for _, line in ipairs(SimpleVerdict.FormatLines(result, slotLabel)) do
+	for _, line in ipairs(SimpleVerdict.FormatLines(result, slotLabel, extra)) do
 		tooltip:AddLine(line.size, line.text)
 	end
 	tooltip:AddLine(14, colorCodes.TIP .. "Details for this slot below. Switch to Advanced mode to see every slot.")
 	return result
+end
+
+function ItemsTabClass:IsSimpleTourActive()
+	return main.simpleMode and not main.simpleTourDone and self.build.viewMode == "ITEMS" and not main.popups[1]
+end
+
+function ItemsTabClass:StartSimpleTour()
+	main.simpleTourDone = false
+	self.simpleTourStep = 1
+end
+
+function ItemsTabClass:EndSimpleTour()
+	main.simpleTourDone = true
+	self.simpleTourStep = 1
+	main:SaveSettings()
+end
+
+-- Draws the current tour step as a box under its target, with the Next/Skip buttons on top
+function ItemsTabClass:DrawSimpleTour(viewPort)
+	if not self:IsSimpleTourActive() then
+		return
+	end
+	local step = self.simpleTourSteps[self.simpleTourStep]
+	local target = step and step.target()
+	if not target then
+		return
+	end
+	local tx, ty = target:GetPos()
+	local _, th = target:GetSize()
+	local width = 380
+	local height = 34 + #step.text * 18 + 28
+	local x = tx
+	local y = ty + (th or 0) + (step.offsetY or 6)
+	SetDrawLayer(nil, 20)
+	SetDrawColor(1.0, 0.6, 0.13)
+	DrawImage(nil, x, y, width, height)
+	SetDrawColor(0.05, 0.05, 0.05)
+	DrawImage(nil, x + 2, y + 2, width - 4, height - 4)
+	DrawString(x + 10, y + 8, "LEFT", 18, "VAR BOLD", colorCodes.WARNING .. s_format("%s  ^7(%d of %d)", step.title, self.simpleTourStep, #self.simpleTourSteps))
+	for i, line in ipairs(step.text) do
+		DrawString(x + 10, y + 12 + i * 18, "LEFT", 16, "VAR", "^7" .. line)
+	end
+	local nextButton = self.controls.simpleTourNext
+	nextButton.x = x + width - 100
+	nextButton.y = y + height - 26
+	nextButton:Draw(viewPort)
+	if self.controls.simpleTourSkip:IsShown() then
+		self.controls.simpleTourSkip:Draw(viewPort)
+	end
+	SetDrawLayer(nil, 0)
+end
+
+-- Simple mode: slot health and "what to look for" lines on gear slot tooltips
+function ItemsTabClass:AddSimpleSlotInfo(tooltip, slotName)
+	if not main.simpleMode then
+		return
+	end
+	local lines = SimpleGear.SlotLines(self, slotName)
+	if #lines > 0 then
+		tooltip:AddSeparator(14)
+		for _, line in ipairs(lines) do
+			tooltip:AddLine(line.size, line.text)
+		end
+	end
 end
 
 function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
@@ -4510,7 +4641,7 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			if slot then
 				local selItem, output = getReplacedItemAndOutput(slot)
 				if item ~= selItem then
-					self:AddSimpleVerdict(tooltip, calcBase, output, (selItem and "your " or "empty ") .. (slot.label or slot.slotName), not selItem)
+					self:AddSimpleVerdict(tooltip, calcBase, output, (selItem and "your " or "empty ") .. (slot.label or slot.slotName), not selItem, item)
 				end
 				addCompareForSlot(slot, selItem, output)
 			end
@@ -4586,7 +4717,7 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 		-- Simple mode: one verdict against the best slot, then only that slot's details
 		local best = slots[1]
 		if main.simpleMode and best and item ~= best.selItem then
-			self:AddSimpleVerdict(tooltip, calcBase, best.output, (best.selItem and "your " or "empty ") .. (best.compareSlot.label or best.compareSlot.slotName), not best.selItem)
+			self:AddSimpleVerdict(tooltip, calcBase, best.output, (best.selItem and "your " or "empty ") .. (best.compareSlot.label or best.compareSlot.slotName), not best.selItem, item)
 			addCompareForSlot(best.compareSlot, best.selItem, best.output)
 			return
 		end

@@ -5,6 +5,7 @@
 -- "is this item better?" verdict. Pure logic, no UI, so it can be tested headless.
 --
 local m_abs = math.abs
+local m_min = math.min
 local s_format = string.format
 local t_insert = table.insert
 
@@ -18,6 +19,7 @@ SimpleVerdict.goals = {
 	{ id = "BALANCED", label = "Balanced", damage = 0.5, survival = 0.5 },
 	{ id = "DAMAGE", label = "More damage", damage = 0.8, survival = 0.2 },
 	{ id = "TANKY", label = "Tankier", damage = 0.2, survival = 0.8 },
+	{ id = "RESISTS", label = "Fix resists", damage = 0.2, survival = 0.8 },
 }
 local goalById = { }
 for _, goal in ipairs(SimpleVerdict.goals) do
@@ -140,7 +142,9 @@ local verdictText = {
 	DOWNGRADE = { "[-] Downgrade", "NEGATIVE" },
 }
 
-function SimpleVerdict.FormatLines(result, slotLabel)
+-- extra (optional): { unsupported = number of item lines PoB can't calculate, staleDays = days since gear import }
+function SimpleVerdict.FormatLines(result, slotLabel, extra)
+	extra = extra or { }
 	local lines = { }
 	local text, color = unpack(verdictText[result.verdict])
 	if result.hasWarnings and result.verdict ~= "DOWNGRADE" then
@@ -164,7 +168,122 @@ function SimpleVerdict.FormatLines(result, slotLabel)
 	else
 		t_insert(lines, { size = 16, text = "^7Resists & requirements: " .. colorCodes.POSITIVE .. "OK" })
 	end
+	if extra.unsupported and extra.unsupported > 0 then
+		t_insert(lines, { size = 14, text = colorCodes.TIP .. s_format("%d red line%s: PoB can't calculate %s yet, so %s not counted above. Red doesn't mean bad.",
+			extra.unsupported, extra.unsupported == 1 and "" or "s", extra.unsupported == 1 and "it" or "them", extra.unsupported == 1 and "it's" or "they're") })
+	end
+	if extra.staleDays and extra.staleDays >= 1 then
+		t_insert(lines, { size = 14, text = colorCodes.WARNING .. s_format("Your gear was imported %d day%s ago. Re-import it (Import tab) so this compares against what you wear now.",
+			extra.staleDays, extra.staleDays == 1 and "" or "s") })
+	end
 	return lines
+end
+
+-- Number of lines on an item that PoB can't calculate (shown in red in the tooltip).
+function SimpleVerdict.CountUnsupported(item)
+	local count = 0
+	if not item then
+		return 0
+	end
+	for key, list in pairs(item) do
+		if type(key) == "string" and key:match("ModLines$") and type(list) == "table" then
+			for _, modLine in ipairs(list) do
+				if type(modLine) == "table" and modLine.extra then
+					count = count + 1
+				end
+			end
+		end
+	end
+	return count
+end
+
+-- Trade search weights for each goal (used by "Find me an upgrade").
+function SimpleVerdict.TradeWeights(goalId)
+	local function stat(name, label, weight)
+		return { stat = name, label = label, weightMult = weight }
+	end
+	if goalId == "DAMAGE" then
+		return { stat("FullDPS", "Full DPS", 1.0), stat("TotalEHP", "Effective Hit Pool", 0.25) }
+	elseif goalId == "TANKY" then
+		return { stat("FullDPS", "Full DPS", 0.25), stat("TotalEHP", "Effective Hit Pool", 1.0) }
+	elseif goalId == "RESISTS" then
+		return {
+			stat("TotalEHP", "Effective Hit Pool", 0.5),
+			stat("FireMaximumHitTaken", "Fire Max Hit", 0.5),
+			stat("ColdMaximumHitTaken", "Cold Max Hit", 0.5),
+			stat("LightningMaximumHitTaken", "Lightning Max Hit", 0.5),
+			stat("FullDPS", "Full DPS", 0.1),
+		}
+	end
+	return { stat("FullDPS", "Full DPS", 1.0), stat("TotalEHP", "Effective Hit Pool", 1.0) }
+end
+
+-- Plain-language "what to look for" on gear, based on what the build is short of right now.
+local weaponLike = { ["Weapon 1"] = true, ["Weapon 2"] = true, ["Ring 1"] = true, ["Ring 2"] = true, ["Ring 3"] = true, ["Amulet"] = true, ["Gloves"] = true }
+function SimpleVerdict.WhatToLookFor(output, slotName)
+	local tips = { }
+	for _, elem in ipairs(elements) do
+		local res, max = output[elem.stat .. "Resist"], output[elem.stat .. "ResistMax"]
+		if res and max and res < max then
+			t_insert(tips, s_format("%s Resistance (you're at %d%%, max %d%%)", elem.label, res, max))
+		end
+	end
+	for _, attr in ipairs(attributes) do
+		if not isMet(output, attr) then
+			t_insert(tips, s_format("%s (you need %d more)", attr.label, (output[attr.req] or 0) - (output[attr.have] or 0)))
+		end
+	end
+	if (output.EnergyShield or 0) > (output.Life or 0) then
+		t_insert(tips, "Maximum Energy Shield")
+	else
+		t_insert(tips, "Maximum Life")
+	end
+	if slotName and slotName:match("^Weapon") then
+		t_insert(tips, 1, "Damage for your main skill (weapons matter most for damage)")
+	elseif slotName and weaponLike[slotName] then
+		t_insert(tips, "Damage for your main skill")
+	end
+	if slotName == "Boots" then
+		t_insert(tips, "Movement Speed")
+	end
+	local out = { }
+	for i = 1, m_min(#tips, 3) do
+		out[i] = tips[i]
+	end
+	return out
+end
+
+-- Typical asking price of a result list: middle half of listings in the most common currency
+function SimpleVerdict.PriceBand(results)
+	local byCurrency = { }
+	for _, result in ipairs(results or { }) do
+		if result.currency and result.amount then
+			byCurrency[result.currency] = byCurrency[result.currency] or { }
+			t_insert(byCurrency[result.currency], tonumber(result.amount))
+		end
+	end
+	local bestCurrency, bestList
+	for currency, list in pairs(byCurrency) do
+		if not bestList or #list > #bestList then
+			bestCurrency, bestList = currency, list
+		end
+	end
+	if not bestList or #bestList == 0 then
+		return nil
+	end
+	table.sort(bestList)
+	local low = bestList[math.floor(#bestList * 0.25) + 1]
+	local high = bestList[math.max(1, math.ceil(#bestList * 0.75))]
+	return low, high, bestCurrency
+end
+
+function SimpleVerdict.FormatPriceBand(results)
+	local low, high, currency = SimpleVerdict.PriceBand(results)
+	if not low then
+		return nil
+	end
+	local range = low == high and s_format("%g", low) or s_format("%g-%g", low, high)
+	return s_format("^7Typical asking price: %s %s. Prices drop fast early in a league.", range, currency)
 end
 
 return SimpleVerdict

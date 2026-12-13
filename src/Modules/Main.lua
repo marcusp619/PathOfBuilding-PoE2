@@ -23,6 +23,7 @@ LoadModule("Modules/ItemTools")
 LoadModule("Modules/CalcTools")
 LoadModule("Modules/BuildSiteTools")
 LoadModule("Modules/SimpleVerdict")
+LoadModule("Modules/SimpleGear")
 
 --[[if launch.devMode then
 	for skillName, skill in pairs(data.enchantments.Helmet) do
@@ -112,6 +113,7 @@ function main:Init()
 	-- Simple mode: beginner view with plain-language item verdicts (on by default in this fork)
 	self.simpleMode = true
 	self.simpleGoal = "BALANCED"
+	self.simpleTourDone = false
 	self.migrateAugments = true
 	self.notSupportedModTooltips = true
 	self.notSupportedTooltipText = " ^8(Not supported in PoB yet)"
@@ -681,6 +683,9 @@ function main:LoadSettings(ignoreBuild)
 				if node.attrib.simpleGoal then
 					self.simpleGoal = node.attrib.simpleGoal
 				end
+				if node.attrib.simpleTourDone then
+					self.simpleTourDone = node.attrib.simpleTourDone == "true"
+				end
 				if node.attrib.migrateAugments then
 					self.migrateAugments = node.attrib.migrateAugments == "true"
 				end
@@ -837,6 +842,7 @@ function main:SaveSettings()
 		slotOnlyTooltips = tostring(self.slotOnlyTooltips),
 		simpleMode = tostring(self.simpleMode),
 		simpleGoal = self.simpleGoal,
+		simpleTourDone = tostring(self.simpleTourDone),
 		migrateAugments = tostring(self.migrateAugments),
 		notSupportedModTooltips = tostring(self.notSupportedModTooltips),
 		invertSliderScrollDirection = tostring(self.invertSliderScrollDirection),

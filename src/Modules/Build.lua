@@ -382,6 +382,7 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		return "Switch to the beginner view: fewer tabs, and a plain 'Upgrade / Sidegrade / Downgrade' verdict on items."
 	end
 	self.controls.simpleFight = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.anchorSideBar, "TOPLEFT" }, { 0, 52, 148, 20 }, self.simpleFightList, function(index, value)
+		self.simpleProgress.fightPicked = true
 		self:SetSimpleFight(value.val)
 	end)
 	self.controls.simpleFight.shown = function()
@@ -511,7 +512,34 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		self.buildFlag = true
 	end)
 	self.controls.statBoxAnchor = new("Control"):Control({ "TOPLEFT", self.controls.mainSkillMinionSkillStatSet, "BOTTOMLEFT", true }, { 0, 2, 0, 0 })
-	self.controls.statBox = new("TextListControl"):TextListControl({ "TOPLEFT", self.controls.statBoxAnchor, "BOTTOMLEFT" }, { 0, 2, 300, 0 }, { { x = 170, align = "RIGHT_X" }, { x = 174, align = "LEFT" } })
+	-- Simple mode: "What's next" checklist above the stats
+	self.simpleProgress = { }
+	local function simpleShown()
+		return main.simpleMode
+	end
+	self.controls.simpleChecklistLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.statBoxAnchor, "BOTTOMLEFT", true }, { 0, 4, 0, 16 }, "^7What's next:")
+	self.controls.simpleChecklistLabel.shown = simpleShown
+	self.controls.simpleTour = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.statBoxAnchor, "BOTTOMLEFT", true }, { 180, 2, 120, 18 }, "Show me around", function()
+		self.viewMode = "ITEMS"
+		self.itemsTab:StartSimpleTour()
+	end)
+	self.controls.simpleTour.shown = simpleShown
+	local prevChecklistControl = self.controls.simpleChecklistLabel
+	for index, step in ipairs(self.simpleChecklist) do
+		local control = new("ButtonControl"):ButtonControl({ "TOPLEFT", prevChecklistControl, "BOTTOMLEFT", true }, { 0, index == 1 and 4 or 2, 300, 18 }, "", function()
+			step.go(self)
+		end)
+		control.label = function()
+			local done = step.done(self)
+			return (done and colorCodes.POSITIVE .. "[done] ^x9F9F9F" or "^7" .. index .. ". ") .. step.label
+		end
+		control.tooltipText = step.tip
+		control.shown = simpleShown
+		self.controls["simpleChecklist" .. index] = control
+		prevChecklistControl = control
+	end
+	self.controls.statBox = new("TextListControl"):TextListControl({ "TOPLEFT", prevChecklistControl, "BOTTOMLEFT", true }, { 0, 6, 300, 0 }, { { x = 170, align = "RIGHT_X" }, { x = 174, align = "LEFT" } })
+	self.controls.statBox.collapseY = -2
 	self.controls.statBox.height = function(control)
 		local x, y = control:GetPos()
 		local warnHeight = main.showWarnings and #self.controls.warnings.lines > 0 and 18 or 0
@@ -2671,6 +2699,64 @@ buildMode.simpleFightList = {
 	{ label = "Fighting: Uber", val = "Uber" },
 }
 local simpleHiddenModes = { CALCS = true, CONFIG = true, NOTES = true, PARTY = true, COMPARE = true }
+
+-- Simple mode "What's next" checklist: each step knows when it's done and where to go
+buildMode.simpleChecklist = {
+	{
+		label = "Bring in your character or a build",
+		tip = "Import your character from your Path of Exile account, or paste a build code from a guide.",
+		done = function(build)
+			return build.importTab.lastItemsImport ~= nil or #build.itemsTab.itemOrderList > 0
+		end,
+		go = function(build)
+			build.viewMode = "IMPORT"
+			build.importTab:RefreshAuthStatus()
+		end,
+	},
+	{
+		label = "Pick what you're fighting",
+		tip = "Use the 'Fighting:' box above. Damage numbers and item verdicts are worked out against it.",
+		done = function(build)
+			return build.simpleProgress.fightPicked
+		end,
+		go = function(build)
+			build.controls.simpleFight.dropped = true
+			build:SelectControl(build.controls.simpleFight)
+		end,
+	},
+	{
+		label = "Check an item (Ctrl+C in game, Ctrl+V on Gear)",
+		tip = "Copy an item in game with Ctrl+C, then press Ctrl+V on the Gear tab to see if it's an upgrade.",
+		done = function(build)
+			return build.simpleProgress.checkedItem
+		end,
+		go = function(build)
+			build.viewMode = "ITEMS"
+		end,
+	},
+	{
+		label = "Find an upgrade on the trade site",
+		tip = "Pick a slot, a goal and a budget. We search the official trade site for you.",
+		done = function(build)
+			return build.simpleProgress.searched
+		end,
+		go = function(build)
+			build.viewMode = "ITEMS"
+			build.itemsTab.simpleFinder:Open(SimpleGear.GetShopFirst(build.itemsTab))
+		end,
+	},
+	{
+		label = "Send the build to the game",
+		tip = "Export to Path of Exile 2's in-game Build Planner, so the game highlights your passives and gems.",
+		done = function(build)
+			return build.simpleProgress.exported
+		end,
+		go = function(build)
+			build.simpleProgress.exported = true
+			build.viewMode = "IMPORT"
+		end,
+	},
+}
 
 function buildMode:SetSimpleMode(state)
 	main.simpleMode = state

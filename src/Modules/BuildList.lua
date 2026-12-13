@@ -72,9 +72,36 @@ function listMode:Init(selBuildName, subPath)
 		self:SortList()
 	end)
 	self.controls.sort:SelByValue(main.buildSortMode, "sortMode")
+	-- Simple mode: three clear ways to start, above the build list
+	local function startBuild(action)
+		main.simpleStartAction = action
+		main:SetMode("BUILD", false, "Unnamed build")
+	end
+	local function simpleOnly()
+		return main.simpleMode
+	end
+	self.controls.startCharacter = new("ButtonControl"):ButtonControl({ "TOP", self.anchor, "TOP" }, { -304, 55, 292, 40 }, "Bring in my character", function()
+		startBuild("CHARACTER")
+	end)
+	self.controls.startCharacter.tooltipText = "Import the character you're playing from your Path of Exile account."
+	self.controls.startCharacter.shown = simpleOnly
+	self.controls.startPaste = new("ButtonControl"):ButtonControl({ "TOP", self.anchor, "TOP" }, { 0, 55, 292, 40 }, "Paste a build from a guide", function()
+		startBuild("PASTE")
+	end)
+	self.controls.startPaste.tooltipText = "Copy a build code or link (pobb.in, pob.codes, Maxroll...) from a guide, then click here."
+	self.controls.startPaste.shown = simpleOnly
+	self.controls.startScratch = new("ButtonControl"):ButtonControl({ "TOP", self.anchor, "TOP" }, { 304, 55, 292, 40 }, "Start from scratch (experienced)", function()
+		startBuild(nil)
+	end)
+	self.controls.startScratch.tooltipText = "An empty build. Best if you already know Path of Building."
+	self.controls.startScratch.shown = simpleOnly
+
 	self.controls.buildList = new("BuildListControl"):BuildListControl({ "TOP", self.anchor, "TOP" }, { 0, 75, 900, 0 }, self)
+	self.controls.buildList.y = function()
+		return main.simpleMode and 105 or 75
+	end
 	self.controls.buildList.height = function()
-		return main.screenH - 80
+		return main.screenH - (main.simpleMode and 110 or 80)
 	end
 	local buildListWidth = function ()
 		--if main.showPublicBuilds then

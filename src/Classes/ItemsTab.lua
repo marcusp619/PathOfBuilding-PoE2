@@ -3721,6 +3721,20 @@ function ItemsTabClass:FormatItemSource(text)
 			   :gsub("prophecy{([^}]+)}",colorCodes.PROPHECY.."%1"..colorCodes.SOURCE)
 end
 
+-- Simple mode: plain-language "is this better?" block, shown above the detailed stat changes.
+function ItemsTabClass:AddSimpleVerdict(tooltip, calcBase, output, slotLabel)
+	if not main.simpleMode or not output then
+		return
+	end
+	local result = SimpleVerdict.Evaluate(calcBase, output, main.simpleGoal)
+	tooltip:AddSeparator(14)
+	for _, line in ipairs(SimpleVerdict.FormatLines(result, slotLabel)) do
+		tooltip:AddLine(line.size, line.text)
+	end
+	tooltip:AddLine(14, colorCodes.TIP .. "Details for this slot below. Switch to Advanced mode to see every slot.")
+	return result
+end
+
 function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 	local fontSizeSmall = main.showFlavourText and 16 or 14
 	local fontSizeBig = main.showFlavourText and 18 or 16
@@ -4461,7 +4475,9 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			end
 		end
 
-		tooltip:AddLine(14, colorCodes.TIP .. "Tip: Press Ctrl+D"..itemTabHint.." to disable the display of stat differences.")
+		if not main.simpleMode then
+			tooltip:AddLine(14, colorCodes.TIP .. "Tip: Press Ctrl+D"..itemTabHint.." to disable the display of stat differences.")
+		end
 
 		local function getReplacedItemAndOutput(compareSlot)
 			local selItem = self.items[compareSlot.selItemId]
@@ -4491,7 +4507,13 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			if slot and slot.weaponSet then
 				slot = self.slots[weaponSetSlotName(slot.slotName, weaponSet)]
 			end
-			if slot then addCompareForSlot(slot) end
+			if slot then
+				local selItem, output = getReplacedItemAndOutput(slot)
+				if item ~= selItem then
+					self:AddSimpleVerdict(tooltip, calcBase, output, slot.label or slot.slotName)
+				end
+				addCompareForSlot(slot, selItem, output)
+			end
 			return
 		end
 
@@ -4560,6 +4582,14 @@ function ItemsTabClass:AddItemTooltip(tooltip, item, slot, dbMode, maxWidth)
 			return false
 		end
 		table.sort(slots, sortFunc)
+
+		-- Simple mode: one verdict against the best slot, then only that slot's details
+		local best = slots[1]
+		if main.simpleMode and best and item ~= best.selItem then
+			self:AddSimpleVerdict(tooltip, calcBase, best.output, best.compareSlot.label or best.compareSlot.slotName)
+			addCompareForSlot(best.compareSlot, best.selItem, best.output)
+			return
+		end
 
 		for _, slotEntry in ipairs(slots) do
 			addCompareForSlot(slotEntry.compareSlot, slotEntry.selItem, slotEntry.output)

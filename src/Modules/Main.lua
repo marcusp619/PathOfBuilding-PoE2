@@ -22,6 +22,7 @@ LoadModule("Modules/ModTools")
 LoadModule("Modules/ItemTools")
 LoadModule("Modules/CalcTools")
 LoadModule("Modules/BuildSiteTools")
+LoadModule("Modules/SimpleVerdict")
 
 --[[if launch.devMode then
 	for skillName, skill in pairs(data.enchantments.Helmet) do
@@ -108,6 +109,9 @@ function main:Init()
 	self.dpiScaleOverridePercent = GetDPIScaleOverridePercent and GetDPIScaleOverridePercent() or 0
 	self.showWarnings = true
 	self.slotOnlyTooltips = true
+	-- Simple mode: beginner view with plain-language item verdicts (on by default in this fork)
+	self.simpleMode = true
+	self.simpleGoal = "BALANCED"
 	self.migrateAugments = true
 	self.notSupportedModTooltips = true
 	self.notSupportedTooltipText = " ^8(Not supported in PoB yet)"
@@ -671,6 +675,12 @@ function main:LoadSettings(ignoreBuild)
 				if node.attrib.slotOnlyTooltips then
 					self.slotOnlyTooltips = node.attrib.slotOnlyTooltips == "true"
 				end
+				if node.attrib.simpleMode then
+					self.simpleMode = node.attrib.simpleMode == "true"
+				end
+				if node.attrib.simpleGoal then
+					self.simpleGoal = node.attrib.simpleGoal
+				end
 				if node.attrib.migrateAugments then
 					self.migrateAugments = node.attrib.migrateAugments == "true"
 				end
@@ -825,6 +835,8 @@ function main:SaveSettings()
 		lastExportWebsite = self.lastExportWebsite,
 		showWarnings = tostring(self.showWarnings),
 		slotOnlyTooltips = tostring(self.slotOnlyTooltips),
+		simpleMode = tostring(self.simpleMode),
+		simpleGoal = self.simpleGoal,
 		migrateAugments = tostring(self.migrateAugments),
 		notSupportedModTooltips = tostring(self.notSupportedModTooltips),
 		invertSliderScrollDirection = tostring(self.invertSliderScrollDirection),

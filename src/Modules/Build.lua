@@ -359,6 +359,35 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		self.viewMode = "COMPARE"
 	end)
 	self.controls.modeCompare.locked = function() return self.viewMode == "COMPARE" end
+	-- Simple mode: hide expert tabs, rename Items to Gear, and add the mode toggle and fight picker
+	local function advancedOnly()
+		return not main.simpleMode
+	end
+	for _, name in ipairs({ "modeNotes", "modeConfig", "modeCalcs", "modeParty", "modeCompare" }) do
+		self.controls[name].shown = advancedOnly
+	end
+	self.controls.modeItems.label = function()
+		return main.simpleMode and "Gear" or "Items"
+	end
+	self.controls.simpleModeToggle = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.anchorSideBar, "TOPLEFT" }, { 152, 52, 148, 20 }, "", function()
+		self:SetSimpleMode(not main.simpleMode)
+	end)
+	self.controls.simpleModeToggle.label = function()
+		return main.simpleMode and "Advanced view" or "Simple view"
+	end
+	self.controls.simpleModeToggle.tooltipText = function()
+		if main.simpleMode then
+			return "Show every Path of Building tab and number (Calcs, Configuration, Notes, Party, Compare)."
+		end
+		return "Switch to the beginner view: fewer tabs, and a plain 'Upgrade / Sidegrade / Downgrade' verdict on items."
+	end
+	self.controls.simpleFight = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.anchorSideBar, "TOPLEFT" }, { 0, 52, 148, 20 }, self.simpleFightList, function(index, value)
+		self:SetSimpleFight(value.val)
+	end)
+	self.controls.simpleFight.shown = function()
+		return main.simpleMode
+	end
+	self.controls.simpleFight.tooltipText = "What are you fighting? Damage numbers and item verdicts are worked out against this."
 	-- Skills
 	self.controls.mainSkillLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.anchorSideBar, "TOPLEFT" }, { 0, 80, 300, 16 }, "^7Main Skill:")
 	self.controls.mainSocketGroup = new("DropDownControl"):DropDownControl({ "TOPLEFT", self.controls.mainSkillLabel, "BOTTOMLEFT" }, { 0, 2, 300, 18 }, nil, function(index, value)
@@ -1385,10 +1414,16 @@ function buildMode:OnFrame(inputEvents)
 	end
 	self:ProcessControlsInput(inputEvents, main.viewPort)
 
+	if main.simpleStartAction then
+		self:ApplySimpleStartAction(main.simpleStartAction)
+		main.simpleStartAction = nil
+	end
+
 	self.controls.classDrop:SelByValue(self.spec.curClassId, "classId")
 	self.controls.ascendDrop.list = self.controls.classDrop:GetSelValueByKey("ascendancies")
 	self.controls.ascendDrop:SelByValue(self.spec.curAscendClassId, "ascendClassId")
 	self.controls.ascendDrop:CheckDroppedWidth(true)
+	self:SyncSimpleControls()
 	-- // secondaryAscend dropdown hidden away until we learn more
 	--self.controls.secondaryAscendDrop.list = {{label = "None", ascendClassId = 0}, {label = "Warden", ascendClassId = 1}, {label = "Warlock", ascendClassId = 2}, {label = "Primalist", ascendClassId = 3}}
 	--self.controls.secondaryAscendDrop:SelByValue(self.spec.curSecondaryAscendClassId, "ascendClassId")
@@ -2628,6 +2663,67 @@ end
 -- Compare values of all display stats between the two output tables, and add any changed stats to the tooltip
 -- Adds the provided header line before the first stat line, if any are added
 -- Returns the number of stat lines added
+-- Simple mode: fight presets map onto the existing "Is the enemy a Boss?" configuration option
+buildMode.simpleFightList = {
+	{ label = "Fighting: Maps", val = "None" },
+	{ label = "Fighting: Boss", val = "Boss" },
+	{ label = "Fighting: Pinnacle", val = "Pinnacle" },
+	{ label = "Fighting: Uber", val = "Uber" },
+}
+local simpleHiddenModes = { CALCS = true, CONFIG = true, NOTES = true, PARTY = true, COMPARE = true }
+
+function buildMode:SetSimpleMode(state)
+	main.simpleMode = state
+	if state and simpleHiddenModes[self.viewMode] then
+		self.viewMode = "ITEMS"
+	end
+	-- Recalculate so cached tooltips pick up (or drop) the verdict
+	self.buildFlag = true
+	main:SaveSettings()
+end
+
+function buildMode:SetSimpleFight(val)
+	local control = self.configTab.varControls["enemyIsBoss"]
+	if not control then
+		return
+	end
+	for index, entry in ipairs(control.list) do
+		if entry.val == val then
+			if control.selIndex ~= index then
+				control:SetSel(index)
+			end
+			return
+		end
+	end
+end
+
+-- Simple mode start screen: open the right part of Import for the button the user picked
+function buildMode:ApplySimpleStartAction(action)
+	self.viewMode = "IMPORT"
+	self.importTab:RefreshAuthStatus()
+	if action == "PASTE" then
+		local codeIn = self.importTab.controls.importCodeIn
+		local clip = Paste and Paste()
+		if type(clip) == "string" then
+			clip = clip:gsub("^%s+", ""):gsub("%s+$", "")
+			-- Only prefill things that look like a build code or a build link
+			if clip:match("^https?://") or (#clip > 40 and not clip:match("%s")) then
+				codeIn:SetText(clip, true)
+			end
+		end
+		self.importTab:SelectControl(codeIn)
+	end
+end
+
+function buildMode:SyncSimpleControls()
+	local fight = self.controls.simpleFight
+	if not fight or not main.simpleMode then
+		return
+	end
+	local val = self.configTab.input["enemyIsBoss"] or self.configTab:GetDefaultState("enemyIsBoss")
+	fight:SelByValue(val, "val")
+end
+
 function buildMode:AddStatComparesToTooltip(tooltip, baseOutput, compareOutput, header, nodeCount)
 	local count = 0
 	if self.calcsTab.mainEnv.player.mainSkill.minion and baseOutput.Minion and compareOutput.Minion then

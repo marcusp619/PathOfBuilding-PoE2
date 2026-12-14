@@ -1,7 +1,6 @@
 name: Create new installer
 on:
-  release:
-    types: [published]
+  # Fork: releases here are PoB2 Simple app builds, so don't attach PoB installers to them
   workflow_dispatch:
     inputs:
       tag_name:

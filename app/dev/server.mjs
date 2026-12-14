@@ -100,8 +100,13 @@ async function fixtureTrade(target, body) {
 		if (query.stats.some((g) => g.type === "weight")) {
 			return { status: 400, body: JSON.stringify({ error: { code: 2, message: "Query is too complex. Please reduce the amount of filters used.\nLogging in will increase this limit." } }) };
 		}
+		// Strict searches find nothing, so the app has to fall back to looser ones
+		if (query.stats.some((g) => g.type === "count" && g.value.min >= 2)) {
+			return { status: 200, body: JSON.stringify({ id: "fixture-strict", total: 0, result: [] }) };
+		}
 		const live = JSON.parse(await readFile(path.join(fixtures, "trade-fetch-live.json"), "utf8"));
-		return { status: 200, body: JSON.stringify({ id: "fixture", total: live.result.length, result: live.result.map((r) => r.id) }) };
+		const tier = query.stats.some((g) => g.type === "count") ? "loose" : "must";
+		return { status: 200, body: JSON.stringify({ id: `fixture-${tier}`, total: live.result.length, result: live.result.map((r) => r.id) }) };
 	}
 	if (target.pathname.includes("/fetch/")) {
 		return { status: 200, body: await readFile(path.join(fixtures, "trade-fetch-live.json"), "utf8") };

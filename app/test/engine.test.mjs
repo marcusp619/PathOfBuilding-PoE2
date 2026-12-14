@@ -161,16 +161,19 @@ test("breaks resistances down and follows campaign progress", async () => {
 	assert.equal(fire().value, 40);
 });
 
-test("offers a search that works without signing in", async () => {
-	const { simpleQuery } = await call("tradeQuery", {
+test("offers searches that work without signing in, strictest first", async () => {
+	const { simpleQueries } = await call("tradeQuery", {
 		slot: "Ring 2", required: [{ id: "pseudo.pseudo_total_life", min: 40 }],
 	});
-	const [count, and] = simpleQuery.stats;
-	assert.equal(count.type, "count");
-	assert.equal(count.value.min, 2);
-	assert.equal(count.filters.length, 6);
-	assert.deepEqual(and.filters[0], { id: "pseudo.pseudo_total_life", value: { min: 40 } });
-	assert.equal(simpleQuery.status.option, "securable");
+	assert.equal(simpleQueries.length, 3);
+	const [strict, loose, mustOnly] = simpleQueries;
+	assert.equal(strict.stats[0].type, "count");
+	assert.equal(strict.stats[0].value.min, 2);
+	assert.equal(strict.stats[0].filters.length, 6);
+	assert.equal(loose.stats[0].value.min, 1);
+	assert.equal(loose.stats[0].filters.length, 8);
+	assert.deepEqual(mustOnly.stats, [{ type: "and", filters: [{ id: "pseudo.pseudo_total_life", value: { min: 40 } }] }]);
+	for (const q of simpleQueries) assert.equal(q.status.option, "securable");
 });
 
 test("rates real trade site listings, with their icons", async () => {
@@ -181,6 +184,7 @@ test("rates real trade site listings, with their icons", async () => {
 	assert.ok(items[0].item.mods.some((m) => m.text === "+15% to Fire Resistance"), "trade markup is stripped");
 	assert.match(items[0].icon, /^https:\/\/web\.poecdn\.com\//);
 	assert.ok(items.every((i) => i.result && i.result.slot === "Ring 2"));
+	assert.equal(items[0].seller, "Seller");
 });
 
 test("exports the build", async () => {

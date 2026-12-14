@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { LuExternalLink, LuSearch, LuX, LuCopy } from "react-icons/lu";
 import type { BuildState, RatedListing, RequiredStat } from "../types";
-import { api, openExternal } from "../backend";
+import { api, openExternal, type TradeResults } from "../backend";
 import { currencies, formatPct, pctTone, slotShort, verdictText } from "../format";
 import { Pills } from "./Pills";
 import { StatPicker } from "./StatPicker";
@@ -43,9 +43,9 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 	const [busy, setBusy] = useState<"" | "query" | "results">("");
 	const [error, setError] = useState<string>();
 	const [listError, setListError] = useState<string>();
-	const [search, setSearch] = useState<{ query: unknown; simpleQuery: unknown; link: string }>();
-	const [listings, setListings] = useState<RatedListing[]>();
-	const [simpleSearch, setSimpleSearch] = useState(false);
+	const [search, setSearch] = useState<{ query: unknown; simpleQueries: unknown[]; link: string }>();
+	const [results, setResults] = useState<TradeResults>();
+	const listings = results?.items;
 
 	// Current leagues from the trade site; pick the challenge league unless the user chose one
 	useEffect(() => {
@@ -69,7 +69,7 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 
 	useEffect(() => {
 		setSearch(undefined);
-		setListings(undefined);
+		setResults(undefined);
 	}, [slot, goal, budget, currency, required, league]);
 
 	const run = async () => {
@@ -91,9 +91,7 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 			setSearch(result);
 			setBusy("results");
 			try {
-				const found = await api.tradeResults({ query: result.query, simpleQuery: result.simpleQuery, league, slot, goal });
-				setListings(found.items);
-				setSimpleSearch(found.simple);
+				setResults(await api.tradeResults({ query: result.query, simpleQueries: result.simpleQueries, league, slot, goal }));
 			} catch (err) {
 				const message = (err as Error).message;
 				setListError(/fetch failed|network|ENOTFOUND|ECONN/i.test(message) ? "Couldn't reach the trade site to list items here." : message);
@@ -168,15 +166,24 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 
 				{search && (
 					<div className="trade-link">
-						<button className="secondary-btn" onClick={() => openExternal(search.link)}>
-							<LuExternalLink /> Open on the trade site
-						</button>
-						<button className="ghost-btn" onClick={() => navigator.clipboard?.writeText(search.link)}>
+						{results && results.tier > 0 ? (
+							<>
+								<button className="secondary-btn" onClick={() => openExternal(results.searchLink)}>
+									<LuExternalLink /> See these listings on the trade site
+								</button>
+								<button className="ghost-btn" onClick={() => openExternal(search.link)} title="Needs you to be signed in on pathofexile.com">
+									<LuExternalLink /> Full weighted search
+								</button>
+							</>
+						) : (
+							<button className="secondary-btn" onClick={() => openExternal(results?.searchLink || search.link)}>
+								<LuExternalLink /> Open on the trade site
+							</button>
+						)}
+						<button className="ghost-btn" onClick={() => navigator.clipboard?.writeText(results?.searchLink || search.link)}>
 							<LuCopy /> Copy link
 						</button>
-						<span className="muted small">
-							Instant buyout only. The trade site may ask you to sign in for this search. Copy any item there with Ctrl+C and paste it here to check it.
-						</span>
+						<span className="muted small">Instant buyout only. Copy any item there with Ctrl+C and paste it here to check it.</span>
 						{listError && <span className="note small">{listError} The trade site link above still works.</span>}
 					</div>
 				)}
@@ -184,10 +191,11 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 				{listings && (
 					<div className="listings">
 						<div className="section-label">Top listings, rated for your build</div>
-						{simpleSearch && (
+						{results && results.tier > 0 && (
 							<div className="muted small listing-note">
-								Without a Path of Exile sign-in the trade site only allows simple searches, so these are the cheapest items with at least two
-								of your most useful stats, ranked here by how much they help you. The trade site link uses the full weighted search.
+								{results.tier === 3
+									? "No items for sale had your most useful stats together with your must-haves, so these are the cheapest items that match your must-haves, ranked by how much they help you."
+									: "Without a Path of Exile sign-in the trade site only allows simple searches, so these are the cheapest items with your most useful stats, ranked here by how much they help you."}
 							</div>
 						)}
 						{listings.length === 0 && <div className="muted">Nothing found. Try a bigger budget or fewer must-haves.</div>}
@@ -211,6 +219,17 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 										{l.item && (
 											<button className="ghost-btn" onClick={() => onCheck(l.item!.raw)}>
 												Compare in detail
+											</button>
+										)}
+										{l.seller && l.item && (
+											<button
+												className="ghost-btn"
+												onClick={async () => {
+													const link = await api.itemLink(league, l);
+													if (link) openExternal(link);
+												}}
+											>
+												<LuExternalLink /> Find this item on the trade site
 											</button>
 										)}
 										{l.whisper && (

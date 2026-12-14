@@ -137,6 +137,7 @@ export interface RatedListing {
 	id?: string;
 	price: { amount?: number; currency?: string };
 	icon?: string;
+	seller?: string;
 	whisper?: string;
 	item?: Item;
 	result?: SlotResult;

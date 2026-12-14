@@ -37,7 +37,8 @@ The new item sits next to the one it replaces, with differences highlighted: gre
 ![Item check](docs/screenshots/item-check.png)
 
 **4. Find me an upgrade.** Pick a slot, what you want more of (*Balanced*, *More damage*, *Tankier*, *Fix resists*), a budget, the league, and up to three **must-have stats** with minimums (for example "+60 total maximum Life").
-We weigh every stat against your build and build a search for the official trade site, best value first. The top listings also appear right in the app, each rated **Upgrade / Sidegrade / Downgrade** for your build. Without a Path of Exile sign-in the trade site only allows simpler searches, so the in-app list shows the cheapest items with your most useful stats, ranked by how much they help you. The **Open on the trade site** button uses the full weighted search (the trade site may ask you to sign in).
+We weigh every stat against your build and build a search for the official trade site, best value first. The top listings also appear right in the app, each rated **Upgrade / Sidegrade / Downgrade** for your build. Without a Path of Exile sign-in the trade site only allows simpler searches, so the in-app list shows the cheapest items with your most useful stats (or just your must-haves, if nothing has both), ranked by how much they help you.
+**Find this item on the trade site** under a listing opens that exact item so you can buy it. **See these listings on the trade site** opens the same search the list came from, and **Full weighted search** opens the best-value search (the trade site may ask you to sign in for that one).
 
 ![Find me an upgrade](docs/screenshots/find-upgrade.png)
 

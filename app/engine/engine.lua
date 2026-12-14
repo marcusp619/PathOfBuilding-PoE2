@@ -683,12 +683,16 @@ function methods.tradeQuery(params)
 	if not query then
 		error("Couldn't build a search for that slot.")
 	end
-	return { query = query, simpleQuery = engine.simpleQuery(query) }
+	return { query = query, simpleQueries = engine.simpleQueries(query) }
 end
 
--- The trade API only allows weighted searches when signed in. Without signing in we search for items
--- with at least 2 of the 6 most valuable stats (plus any must-haves), cheapest first, and rate them here.
-function engine.simpleQuery(query)
+-- The trade API only allows weighted searches when signed in. Without signing in we search more simply,
+-- cheapest first, and rate the results here. Strictest first; the app moves down the list when a search
+-- finds too little:
+--   1. at least 2 of the 6 most valuable stats (plus must-haves)
+--   2. at least 1 of the 8 most valuable stats (plus must-haves)
+--   3. just the must-haves (or just the slot, if there are none)
+function engine.simpleQueries(query)
 	local weighted, others = nil, { }
 	for _, group in ipairs(query.stats or { }) do
 		if group.type == "weight" or group.type == "weight2" then
@@ -697,30 +701,32 @@ function engine.simpleQuery(query)
 			table.insert(others, group)
 		end
 	end
-	local top = { }
-	if weighted then
-		local sorted = { }
-		for _, filter in ipairs(weighted.filters) do
-			table.insert(sorted, filter)
+	local sorted = { }
+	for _, filter in ipairs(weighted and weighted.filters or { }) do
+		table.insert(sorted, filter)
+	end
+	table.sort(sorted, function(a, b)
+		return (a.value and a.value.weight or 0) > (b.value and b.value.weight or 0)
+	end)
+	local function topStats(count, min)
+		local filters = { }
+		for i = 1, math.min(count, #sorted) do
+			table.insert(filters, { id = sorted[i].id })
 		end
-		table.sort(sorted, function(a, b)
-			return (a.value and a.value.weight or 0) > (b.value and b.value.weight or 0)
-		end)
-		for _, filter in ipairs(sorted) do
-			if #top >= 6 then
-				break
-			end
-			table.insert(top, { id = filter.id })
+		local stats = { }
+		if #filters > 0 then
+			table.insert(stats, { type = "count", value = { min = math.min(min, #filters) }, filters = filters })
 		end
+		for _, group in ipairs(others) do
+			table.insert(stats, group)
+		end
+		return { filters = query.filters, status = query.status, stats = stats }
 	end
-	local stats = { }
-	if #top > 0 then
-		table.insert(stats, { type = "count", value = { min = math.min(2, #top) }, filters = top })
-	end
-	for _, group in ipairs(others) do
-		table.insert(stats, group)
-	end
-	return { filters = query.filters, status = query.status, stats = stats }
+	return {
+		topStats(6, 2),
+		topStats(8, 1),
+		{ filters = query.filters, status = query.status, stats = others },
+	}
 end
 
 -- Turn trade API fetch results into items with verdicts
@@ -745,7 +751,7 @@ function methods.rateTradeResults(params)
 	local out = { }
 	for index, result in ipairs(parsed or { }) do
 		local ok, checked = pcall(engine.checkItem, result.item_string, params.goal)
-		local rated = { index = index, price = { amount = result.amount, currency = result.currency }, whisper = result.whisper, id = result.id, icon = icons[result.id] }
+		local rated = { index = index, price = { amount = result.amount, currency = result.currency }, whisper = result.whisper, id = result.id, icon = icons[result.id], seller = result.trader }
 		if ok then
 			rated.item = checked.item
 			local slotResult

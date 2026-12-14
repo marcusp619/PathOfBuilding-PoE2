@@ -79,6 +79,9 @@ await page.waitForSelector(".trade-link, .error-box", { timeout: 120000 });
 await page.waitForSelector(".listing, .note, .drawer .error-box", { timeout: 120000 });
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${out}/6_finder_result.png` });
+const itemLinks = await page.locator("text=Find this item on the trade site").count();
+if (!itemLinks) errors.push("no per-item trade links");
+await page.locator(".listing").first().screenshot({ path: `${out}/6b_listing.png` });
 await page.click(".drawer .icon-btn");
 
 // resistances: campaign progress

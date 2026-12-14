@@ -2,7 +2,7 @@ name: PoB2 Simple app
 
 on:
   push:
-    branches: [app]
+    branches: [main]
     tags: ["app-v*"]
     paths: ["app/**", "src/**", ".github/workflows/simple-app.yml"]
   workflow_dispatch:

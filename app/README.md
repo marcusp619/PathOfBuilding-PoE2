@@ -48,7 +48,7 @@ node test/screens.mjs /tmp/shots         # screenshots of every screen (needs th
 
 Desktop build (Windows): put `luajit.exe`, `lua51.dll` and `lua-utf8.dll` in
 `src-tauri/luajit/`, then run `npx tauri build`. GitHub Actions does all of this on every push
-to the `app` branch; see `.github/workflows/simple-app.yml`. A tag like `app-v0.1.0`
+to `main`; see `.github/workflows/simple-app.yml`. A tag like `app-v0.1.0`
 publishes the installer as a pre-release.
 
 ## Engine protocol

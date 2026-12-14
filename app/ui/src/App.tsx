@@ -257,7 +257,7 @@ export function App() {
 							onClose={() => setSelected(undefined)}
 						/>
 					)}
-					<StatsPanel state={state} />
+					<StatsPanel state={state} onProgress={(p) => apply(api.setProgress(p))} onQuestResists={(on) => apply(api.setQuestResists(on))} />
 				</div>
 			</div>
 			{finder && (

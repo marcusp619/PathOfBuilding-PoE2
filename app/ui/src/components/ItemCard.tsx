@@ -2,6 +2,7 @@ import React from "react";
 import type { Item } from "../types";
 import { rarityClass } from "../format";
 import type { Mark } from "../compare";
+import { ItemArt } from "./ItemArt";
 
 const markTitle: Record<Mark, string> = {
 	added: "Not on your current item",
@@ -12,13 +13,14 @@ const markTitle: Record<Mark, string> = {
 };
 
 // The item tooltip, game-style but on our dark card. `marks` highlights lines against another item.
-export function ItemCard({ item, compact = false, marks, label }: { item: Item; compact?: boolean; marks?: Mark[]; label?: string }) {
+export function ItemCard({ item, compact = false, marks, label, icon }: { item: Item; compact?: boolean; marks?: Mark[]; label?: string; icon?: string }) {
 	const groups: Record<string, (typeof item.mods[number] & { index: number })[]> = {};
 	item.mods.forEach((mod, index) => (groups[mod.kind] ||= []).push({ ...mod, index }));
 	const order: (keyof typeof groups)[] = ["enchant", "rune", "implicit", "explicit"];
 	return (
 		<div className={`item-card ${rarityClass(item.rarity)} ${compact ? "compact" : ""}`}>
 			{label && <div className="item-label">{label}</div>}
+			{!compact && <ItemArt item={item} src={icon} size={item.type?.match(/Ring|Amulet|Belt/) ? 52 : 72} className="card-art" />}
 			<div className="item-head">
 				{item.title !== item.base && <div className="item-title">{item.title}</div>}
 				<div className="item-base">{item.base}</div>

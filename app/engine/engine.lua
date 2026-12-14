@@ -131,21 +131,94 @@ local statDefs = {
 	{ key = "move", label = "Movement speed", get = function(o) return o.EffectiveMovementSpeedMod and (o.EffectiveMovementSpeedMod - 1) * 100 end, fmt = "pctSigned", group = "defence" },
 }
 
+-- Where a resistance comes from: gear, passives, quest rewards, the act penalty, other
+local function resistSources(elem)
+	local env = currentBuild().calcsTab.mainEnv
+	local modDB = env and env.player and env.player.modDB
+	local parts = { gear = 0, tree = 0, quest = 0, penalty = 0, other = 0 }
+	if not modDB then
+		return parts
+	end
+	local names = elem == "Chaos" and { "ChaosResist" } or { elem .. "Resist", "ElementalResist" }
+	for _, name in ipairs(names) do
+		for _, entry in ipairs(modDB:Tabulate("BASE", nil, name)) do
+			local source = tostring(entry.mod.source or "")
+			local value = entry.value or 0
+			if source:match("^Item") then
+				parts.gear = parts.gear + value
+			elseif source:match("^Tree") then
+				parts.tree = parts.tree + value
+			elseif source:match("^Quest") then
+				parts.quest = parts.quest + value
+			elseif source == "Base" and value < 0 then
+				parts.penalty = parts.penalty + value
+			else
+				parts.other = parts.other + value
+			end
+		end
+	end
+	return parts
+end
+
 local function resistances(output)
 	local list = { }
 	for _, elem in ipairs({ "Fire", "Cold", "Lightning", "Chaos" }) do
 		local value = output[elem .. "Resist"] or 0
 		local max = output[elem .. "ResistMax"] or 75
+		local total = output[elem .. "ResistTotal"]
 		table.insert(list, {
 			key = elem:lower(),
 			label = elem,
 			value = value,
 			max = max,
+			total = total,
 			capped = value >= max,
 			negative = value < 0,
+			sources = resistSources(elem),
 		})
 	end
 	return list
+end
+
+-- Campaign progress sets PoB's elemental resistance penalty
+local progressList = {
+	{ id = "0", label = "Act 1", penalty = 0 },
+	{ id = "-10", label = "Act 2", penalty = -10 },
+	{ id = "-20", label = "Act 3", penalty = -20 },
+	{ id = "-30", label = "Act 4", penalty = -30 },
+	{ id = "-40", label = "Interlude (area level 54-59)", penalty = -40 },
+	{ id = "-50", label = "Interlude (area level 60-64)", penalty = -50 },
+	{ id = "-60", label = "Endgame (maps)", penalty = -60 },
+}
+
+local function currentProgress(build)
+	local value = build.configTab.input.resistancePenalty
+	return tostring(value == nil and -60 or value)
+end
+
+-- Quest rewards that give resistances (PoB counts them all by default)
+local function resistQuests()
+	local list = { }
+	for _, quest in ipairs(data.questRewards or { }) do
+		if quest.useConfig ~= false and quest.Stat and quest.Stat:match("Resistance") then
+			table.insert(list, { key = "quest" .. quest.Description .. quest.Area .. quest.Info, act = quest.Act or 1 })
+		end
+	end
+	return list
+end
+
+local function questResistsOn(build)
+	return build.configTab.input.simpleQuestResists ~= false
+end
+
+-- Count resistance quest rewards up to the act the player has reached
+local progressAct = { ["0"] = 1, ["-10"] = 2, ["-20"] = 3, ["-30"] = 4, ["-40"] = 5, ["-50"] = 6, ["-60"] = 99 }
+local function applyQuestResists(build)
+	local on = questResistsOn(build)
+	local act = progressAct[currentProgress(build)] or 99
+	for _, quest in ipairs(resistQuests()) do
+		build.configTab.input[quest.key] = on and quest.act <= act
+	end
 end
 
 local function attributes(output)
@@ -291,6 +364,9 @@ function engine.state()
 		goals = SimpleVerdict.goals,
 		stats = statList(output),
 		damageHint = damageHint,
+		progress = currentProgress(build),
+		progressList = progressList,
+		questResists = questResistsOn(build),
 		resistances = resistances(output),
 		attributes = attributes(output),
 		warnings = warnings,
@@ -496,6 +572,37 @@ function methods.setFight(params)
 	return engine.state()
 end
 
+local function setConfig(build, key, value)
+	build.configTab.input[key] = value
+	build.configTab:BuildModList()
+	build.buildFlag = true
+	frame(2)
+end
+
+function methods.setProgress(params)
+	local build = currentBuild()
+	build.configTab.input.resistancePenalty = tonumber(params.progress) or -60
+	applyQuestResists(build)
+	setConfig(build, "resistancePenalty", tonumber(params.progress) or -60)
+	local control = build.configTab.varControls["resistancePenalty"]
+	if control then
+		for index, entry in ipairs(control.list) do
+			if tostring(entry.val) == tostring(params.progress) then
+				control.selIndex = index
+			end
+		end
+	end
+	return engine.state()
+end
+
+function methods.setQuestResists(params)
+	local build = currentBuild()
+	build.configTab.input.simpleQuestResists = params.on and true or false
+	applyQuestResists(build)
+	setConfig(build, "resistancePenalty", build.configTab.input.resistancePenalty)
+	return engine.state()
+end
+
 function methods.setGoal(params)
 	main.simpleGoal = params.goal
 	return engine.state()
@@ -576,7 +683,44 @@ function methods.tradeQuery(params)
 	if not query then
 		error("Couldn't build a search for that slot.")
 	end
-	return { query = query }
+	return { query = query, simpleQuery = engine.simpleQuery(query) }
+end
+
+-- The trade API only allows weighted searches when signed in. Without signing in we search for items
+-- with at least 2 of the 6 most valuable stats (plus any must-haves), cheapest first, and rate them here.
+function engine.simpleQuery(query)
+	local weighted, others = nil, { }
+	for _, group in ipairs(query.stats or { }) do
+		if group.type == "weight" or group.type == "weight2" then
+			weighted = group
+		elseif group.filters and #group.filters > 0 then
+			table.insert(others, group)
+		end
+	end
+	local top = { }
+	if weighted then
+		local sorted = { }
+		for _, filter in ipairs(weighted.filters) do
+			table.insert(sorted, filter)
+		end
+		table.sort(sorted, function(a, b)
+			return (a.value and a.value.weight or 0) > (b.value and b.value.weight or 0)
+		end)
+		for _, filter in ipairs(sorted) do
+			if #top >= 6 then
+				break
+			end
+			table.insert(top, { id = filter.id })
+		end
+	end
+	local stats = { }
+	if #top > 0 then
+		table.insert(stats, { type = "count", value = { min = math.min(2, #top) }, filters = top })
+	end
+	for _, group in ipairs(others) do
+		table.insert(stats, group)
+	end
+	return { filters = query.filters, status = query.status, stats = stats }
 end
 
 -- Turn trade API fetch results into items with verdicts
@@ -591,10 +735,17 @@ function methods.rateTradeResults(params)
 	end)
 	local entry = table.remove(requests.requestQueue["fetch"])
 	entry.callback(params.json)
+	local icons = { }
+	local decoded = dkjson.decode(params.json)
+	for _, result in ipairs(decoded and decoded.result or { }) do
+		if result.id and result.item and type(result.item.icon) == "string" then
+			icons[result.id] = result.item.icon
+		end
+	end
 	local out = { }
 	for index, result in ipairs(parsed or { }) do
 		local ok, checked = pcall(engine.checkItem, result.item_string, params.goal)
-		local rated = { index = index, price = { amount = result.amount, currency = result.currency }, whisper = result.whisper, id = result.id }
+		local rated = { index = index, price = { amount = result.amount, currency = result.currency }, whisper = result.whisper, id = result.id, icon = icons[result.id] }
 		if ok then
 			rated.item = checked.item
 			local slotResult

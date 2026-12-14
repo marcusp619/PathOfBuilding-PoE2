@@ -88,8 +88,30 @@ export function gzipBase64Url(text) {
 
 const allowedHosts = new Set(["www.pathofexile.com", "pathofexile.com", "pobb.in", "poe.ninja"]);
 
+// TRADE_FIXTURES=1 answers trade-site calls from app/test/fixtures, for offline testing.
+// Like the real site without a sign-in, it refuses weighted searches as "too complex".
+async function fixtureTrade(target, body) {
+	const fixtures = path.join(repo, "app", "test", "fixtures");
+	if (target.pathname.endsWith("/data/leagues")) {
+		return { status: 200, body: JSON.stringify({ result: [{ id: "Standard", realm: "poe2" }, { id: "Conquerors of Wraeclast", realm: "poe2" }, { id: "Hardcore", realm: "poe2" }] }) };
+	}
+	if (target.pathname.includes("/search/")) {
+		const query = JSON.parse(body).query;
+		if (query.stats.some((g) => g.type === "weight")) {
+			return { status: 400, body: JSON.stringify({ error: { code: 2, message: "Query is too complex. Please reduce the amount of filters used.\nLogging in will increase this limit." } }) };
+		}
+		const live = JSON.parse(await readFile(path.join(fixtures, "trade-fetch-live.json"), "utf8"));
+		return { status: 200, body: JSON.stringify({ id: "fixture", total: live.result.length, result: live.result.map((r) => r.id) }) };
+	}
+	if (target.pathname.includes("/fetch/")) {
+		return { status: 200, body: await readFile(path.join(fixtures, "trade-fetch-live.json"), "utf8") };
+	}
+	return { status: 404, body: "" };
+}
+
 async function outbound({ method = "GET", url, body, headers = {} }) {
 	const target = new URL(url);
+	if (process.env.TRADE_FIXTURES && target.hostname.endsWith("pathofexile.com")) return fixtureTrade(target, body);
 	if (target.protocol !== "https:" || !allowedHosts.has(target.hostname)) {
 		throw new Error(`Not allowed to contact ${target.hostname}`);
 	}

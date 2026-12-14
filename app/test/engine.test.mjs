@@ -143,6 +143,46 @@ test("loads the example build", async () => {
 	assert.ok(!state.attributes.some((a) => a.unmet), "example meets its requirements");
 });
 
+test("breaks resistances down and follows campaign progress", async () => {
+	let state = await call("loadExample");
+	const fire = () => state.resistances.find((r) => r.key === "fire");
+	assert.equal(state.progress, "-60");
+	assert.deepEqual(fire().sources, { gear: 90, tree: 0, quest: 10, penalty: -60, other: 0 });
+	assert.equal(fire().value, 40);
+	state = await call("setProgress", { progress: "-10" });
+	assert.equal(fire().sources.penalty, -10);
+	assert.equal(fire().sources.quest, 0, "the Act 3 fire reward isn't counted in Act 2");
+	assert.equal(fire().value, 75);
+	assert.equal(fire().total, 80);
+	state = await call("setProgress", { progress: "-60" });
+	state = await call("setQuestResists", { on: false });
+	assert.equal(fire().value, 30);
+	state = await call("setQuestResists", { on: true });
+	assert.equal(fire().value, 40);
+});
+
+test("offers a search that works without signing in", async () => {
+	const { simpleQuery } = await call("tradeQuery", {
+		slot: "Ring 2", required: [{ id: "pseudo.pseudo_total_life", min: 40 }],
+	});
+	const [count, and] = simpleQuery.stats;
+	assert.equal(count.type, "count");
+	assert.equal(count.value.min, 2);
+	assert.equal(count.filters.length, 6);
+	assert.deepEqual(and.filters[0], { id: "pseudo.pseudo_total_life", value: { min: 40 } });
+	assert.equal(simpleQuery.status.option, "securable");
+});
+
+test("rates real trade site listings, with their icons", async () => {
+	const json = readFileSync(path.join(here, "fixtures/trade-fetch-live.json"), "utf8");
+	const { items } = await call("rateTradeResults", { json, slot: "Ring 2", goal: "BALANCED" });
+	assert.equal(items.length, 3);
+	assert.equal(items[0].item.title, "Mind Spiral");
+	assert.ok(items[0].item.mods.some((m) => m.text === "+15% to Fire Resistance"), "trade markup is stripped");
+	assert.match(items[0].icon, /^https:\/\/web\.poecdn\.com\//);
+	assert.ok(items.every((i) => i.result && i.result.slot === "Ring 2"));
+});
+
 test("exports the build", async () => {
 	const { xml: out } = await call("exportXml");
 	assert.match(out, /<PathOfBuilding2>/);

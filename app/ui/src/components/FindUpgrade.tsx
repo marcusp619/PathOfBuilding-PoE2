@@ -36,14 +36,27 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 	const [goal, setGoal] = useState(state.goal);
 	const [budget, setBudget] = useState(storage.get("budget", "5"));
 	const [currency, setCurrency] = useState(storage.get("currency", ""));
-	const [league, setLeague] = useState(state.league || storage.get("league", "Standard"));
+	const [league, setLeague] = useState(state.league || storage.get("league", ""));
+	const [leagues, setLeagues] = useState<string[]>([]);
 	const [statOptions, setStatOptions] = useState<RequiredStat[]>([]);
 	const [required, setRequired] = useState<RequiredStat[]>([]);
 	const [busy, setBusy] = useState<"" | "query" | "results">("");
 	const [error, setError] = useState<string>();
 	const [listError, setListError] = useState<string>();
-	const [search, setSearch] = useState<{ query: unknown; link: string }>();
+	const [search, setSearch] = useState<{ query: unknown; simpleQuery: unknown; link: string }>();
 	const [listings, setListings] = useState<RatedListing[]>();
+	const [simpleSearch, setSimpleSearch] = useState(false);
+
+	// Current leagues from the trade site; pick the challenge league unless the user chose one
+	useEffect(() => {
+		api.leagues().then(
+			(list) => {
+				setLeagues(list);
+				setLeague((current) => (current && list.includes(current) ? current : list[0] || "Standard"));
+			},
+			() => setLeague((current) => current || "Standard"),
+		);
+	}, []);
 
 	useEffect(() => {
 		let live = true;
@@ -78,7 +91,9 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 			setSearch(result);
 			setBusy("results");
 			try {
-				setListings(await api.tradeResults({ query: result.query, league, slot, goal }));
+				const found = await api.tradeResults({ query: result.query, simpleQuery: result.simpleQuery, league, slot, goal });
+				setListings(found.items);
+				setSimpleSearch(found.simple);
 			} catch (err) {
 				const message = (err as Error).message;
 				setListError(/fetch failed|network|ENOTFOUND|ECONN/i.test(message) ? "Couldn't reach the trade site to list items here." : message);
@@ -123,7 +138,17 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 					</div>
 					<div>
 						<div className="field-label">League</div>
-						<input className="text-input" value={league} onChange={(e) => setLeague(e.target.value)} aria-label="League" />
+						{leagues.length ? (
+							<select className="text-input" value={league} onChange={(e) => setLeague(e.target.value)} aria-label="League">
+								{leagues.map((l) => (
+									<option key={l} value={l}>
+										{l}
+									</option>
+								))}
+							</select>
+						) : (
+							<input className="text-input" value={league} onChange={(e) => setLeague(e.target.value)} aria-label="League" />
+						)}
 					</div>
 				</div>
 				<div className="field">
@@ -149,7 +174,9 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 						<button className="ghost-btn" onClick={() => navigator.clipboard?.writeText(search.link)}>
 							<LuCopy /> Copy link
 						</button>
-						<span className="muted small">Instant buyout only. Copy any item there with Ctrl+C and paste it here to check it.</span>
+						<span className="muted small">
+							Instant buyout only. The trade site may ask you to sign in for this search. Copy any item there with Ctrl+C and paste it here to check it.
+						</span>
 						{listError && <span className="note small">{listError} The trade site link above still works.</span>}
 					</div>
 				)}
@@ -157,6 +184,12 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 				{listings && (
 					<div className="listings">
 						<div className="section-label">Top listings, rated for your build</div>
+						{simpleSearch && (
+							<div className="muted small listing-note">
+								Without a Path of Exile sign-in the trade site only allows simple searches, so these are the cheapest items with at least two
+								of your most useful stats, ranked here by how much they help you. The trade site link uses the full weighted search.
+							</div>
+						)}
 						{listings.length === 0 && <div className="muted">Nothing found. Try a bigger budget or fewer must-haves.</div>}
 						{listings.map((l) => (
 							<div key={l.index} className="listing">
@@ -173,7 +206,7 @@ export function FindUpgrade({ state, initialSlot, onClose, onCheck }: Props) {
 									)}
 								</div>
 								<div className="listing-main">
-									{l.item ? <ItemCard item={l.item} /> : <div className="muted">{l.error}</div>}
+									{l.item ? <ItemCard item={l.item} icon={l.icon} /> : <div className="muted">{l.error}</div>}
 									<div className="btn-row">
 										{l.item && (
 											<button className="ghost-btn" onClick={() => onCheck(l.item!.raw)}>

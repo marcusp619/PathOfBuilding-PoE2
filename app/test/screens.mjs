@@ -12,6 +12,26 @@ const ring = "Item Class: Rings\nRarity: Rare\nGale Coil\nGold Ring\n--------\n+
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
 const page = await browser.newPage({ viewport: { width: 1440, height: 940 }, deviceScaleFactor: 1 });
+// REPOE_DIR=/path/to/repoe-fork/poe2 clone serves item art locally (no network needed)
+if (process.env.REPOE_DIR) {
+	await page.route("https://repoe-fork.github.io/poe2/**", async (route) => {
+		const rel = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^\/poe2\//, ""));
+		try {
+			await route.fulfill({ body: await readFile(path.join(process.env.REPOE_DIR, "data", rel)), contentType: "image/webp" });
+		} catch {
+			await route.fulfill({ status: 404 });
+		}
+	});
+}
+await page.route("https://web.poecdn.com/**", async (route) => {
+	const name = new URL(route.request().url()).pathname.split("/").pop().replace(".png", "");
+	const local = process.env.REPOE_DIR && path.join(process.env.REPOE_DIR, "data/Art/2DItems/Rings/Basetypes", `${name}.webp`);
+	try {
+		await route.fulfill({ body: await readFile(local), contentType: "image/webp" });
+	} catch {
+		await route.fulfill({ status: 404 });
+	}
+});
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
@@ -56,8 +76,15 @@ await page.keyboard.press("Enter");
 await page.fill(".min-input", "60");
 await page.click(".drawer button.primary-btn");
 await page.waitForSelector(".trade-link, .error-box", { timeout: 120000 });
-await page.waitForTimeout(500);
+await page.waitForSelector(".listing, .note, .drawer .error-box", { timeout: 120000 });
+await page.waitForTimeout(800);
 await page.screenshot({ path: `${out}/6_finder_result.png` });
+await page.click(".drawer .icon-btn");
+
+// resistances: campaign progress
+await page.selectOption(".progress-row select", "-20");
+await page.waitForTimeout(1200);
+await page.locator(".stats-panel").screenshot({ path: `${out}/7_resists.png` });
 
 console.log(JSON.stringify({ errors }, null, 1));
 await browser.close();

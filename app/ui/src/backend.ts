@@ -55,6 +55,16 @@ export interface UpdateInfo {
 	download?: string;
 }
 
+function tradeError(res: HttpResponse) {
+	try {
+		const message = JSON.parse(res.body)?.error?.message;
+		if (message) return `The trade site said: ${message.replace(/\n/g, " ")}`;
+	} catch {
+		/* not JSON */
+	}
+	return `The trade site said no (${res.status}).`;
+}
+
 export const api = {
 	state: () => engine<BuildState>("getState"),
 	newBuild: (className?: string) => engine<BuildState>("newBuild", { className }),
@@ -64,6 +74,17 @@ export const api = {
 	unequip: (slot: string) => engine<BuildState>("unequip", { slot }),
 	setFight: (fight: string) => engine<BuildState>("setFight", { fight }),
 	setGoal: (goal: string) => engine<BuildState>("setGoal", { goal }),
+	setProgress: (progress: string) => engine<BuildState>("setProgress", { progress }),
+	setQuestResists: (on: boolean) => engine<BuildState>("setQuestResists", { on }),
+
+	// Current trade leagues, challenge league first
+	async leagues(): Promise<string[]> {
+		const res = await http({ url: `${TRADE}/api/trade2/data/leagues` });
+		if (res.status !== 200) throw new Error(`leagues ${res.status}`);
+		const list = (JSON.parse(res.body).result as { id: string; realm: string }[]).filter((l) => l.realm === "poe2").map((l) => l.id);
+		const rank = (id: string) => (id === "Standard" ? 2 : id === "Hardcore" ? 3 : /^(HC|Hardcore|SSF)/i.test(id) ? 1 : 0);
+		return list.sort((a, b) => rank(a) - rank(b));
+	},
 	setMainSkill: (index: number) => engine<BuildState>("setMainSkill", { index }),
 	requiredStats: (slot: string) => engine<RequiredStat[]>("requiredStats", { slot }),
 	checkUpdate: () => shell<UpdateInfo>("check_update", {}),
@@ -103,34 +124,39 @@ export const api = {
 		required: RequiredStat[];
 		league: string;
 	}) {
-		const { query } = await engine<{ query: unknown }>("tradeQuery", opts);
+		const { query, simpleQuery } = await engine<{ query: unknown; simpleQuery: unknown }>("tradeQuery", opts);
 		const league = encodeURIComponent(opts.league).replace(/%20/g, "+");
 		const packed = (await shell<{ value: string }>("gzip", { text: JSON.stringify(query) })).value;
-		return { query, link: `${TRADE}/trade2/search/poe2/${league}/${packed}` };
+		return { query, simpleQuery, link: `${TRADE}/trade2/search/poe2/${league}/${packed}` };
 	},
 
-	// Ask the trade API for the top listings and rate each one against the build.
-	// Works without signing in for light use; the trade site may refuse when busy.
-	async tradeResults(opts: { query: unknown; league: string; slot: string; goal: string }): Promise<RatedListing[]> {
-		const league = encodeURIComponent(opts.league);
-		const search = await http({
-			method: "POST",
-			url: `${TRADE}/api/trade2/search/poe2/${league}`,
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify({ query: opts.query, sort: { "statgroup.0": "desc" } }),
-		});
-		if (search.status === 429) throw new Error("The trade site is busy. Wait a minute, or open the search on the trade site.");
-		if (search.status !== 200) throw new Error(`The trade site said no (${search.status}). Open the search on the trade site instead.`);
+	// Ask the trade API for listings and rate each one against the build.
+	// The weighted search needs a signed-in account; without one we fall back to a simpler search
+	// (items with at least 2 of the most valuable stats, cheapest first) and rank the results ourselves.
+	async tradeResults(opts: { query: unknown; simpleQuery: unknown; league: string; slot: string; goal: string }): Promise<{ items: RatedListing[]; simple: boolean }> {
+		const url = `${TRADE}/api/trade2/search/poe2/${encodeURIComponent(opts.league)}`;
+		const post = (body: unknown) =>
+			http({ method: "POST", url, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+		let simple = false;
+		let search = await post({ query: opts.query, sort: { "statgroup.0": "desc" } });
+		if (search.status === 400 && /too complex|Logging in/i.test(search.body)) {
+			simple = true;
+			search = await post({ query: opts.simpleQuery, sort: { price: "asc" } });
+		}
+		if (search.status === 429) throw new Error("The trade site is busy right now. Wait a minute and try again.");
+		if (search.status !== 200) throw new Error(tradeError(search));
 		const found = JSON.parse(search.body) as { id: string; result: string[] };
-		if (!found.result?.length) return [];
-		const hashes = found.result.slice(0, 10).join(",");
-		const fetched = await http({ url: `${TRADE}/api/trade2/fetch/${hashes}?query=${found.id}` });
-		if (fetched.status !== 200) throw new Error(`Couldn't load the listings (${fetched.status}).`);
-		const { items } = await engine<{ items: RatedListing[] }>("rateTradeResults", {
-			json: fetched.body,
-			slot: opts.slot,
-			goal: opts.goal,
-		});
-		return items;
+		if (!found.result?.length) return { items: [], simple };
+		const take = found.result.slice(0, simple ? 20 : 10);
+		const items: RatedListing[] = [];
+		for (let i = 0; i < take.length; i += 10) {
+			const fetched = await http({ url: `${TRADE}/api/trade2/fetch/${take.slice(i, i + 10).join(",")}?query=${found.id}` });
+			if (fetched.status !== 200) break;
+			const rated = await engine<{ items: RatedListing[] }>("rateTradeResults", { json: fetched.body, slot: opts.slot, goal: opts.goal });
+			items.push(...rated.items);
+		}
+		// Best for the build first; price breaks ties
+		items.sort((a, b) => (b.result?.score ?? -1e9) - (a.result?.score ?? -1e9));
+		return { items: items.slice(0, 10), simple };
 	},
 };

@@ -35,10 +35,13 @@ The new item sits next to the one it replaces, with differences highlighted: gre
 
 ![Item check](docs/screenshots/item-check.png)
 
-**4. Find me an upgrade.** Pick a slot, what you want more of (*Balanced*, *More damage*, *Tankier*, *Fix resists*), a budget, and up to three **must-have stats** with minimums (for example "+60 total maximum Life").
-We weigh every stat against your build and open the search on the official trade site, best value first. When the trade site allows it, the top listings also appear right in the app, each rated for your build.
+**4. Find me an upgrade.** Pick a slot, what you want more of (*Balanced*, *More damage*, *Tankier*, *Fix resists*), a budget, the league, and up to three **must-have stats** with minimums (for example "+60 total maximum Life").
+We weigh every stat against your build and build a search for the official trade site, best value first. The top listings also appear right in the app, each rated **Upgrade / Sidegrade / Downgrade** for your build. Without a Path of Exile sign-in the trade site only allows simpler searches, so the in-app list shows the cheapest items with your most useful stats, ranked by how much they help you. The **Open on the trade site** button uses the full weighted search (the trade site may ask you to sign in).
 
 ![Find me an upgrade](docs/screenshots/find-upgrade.png)
+
+**Resistances:** the game lowers your elemental resistances as you go: −10% for each of Acts 2–4, then −40% to −60% through the interludes and endgame. Set **Where are you?** under *Your character* to match where you're playing, and each resistance shows where it comes from (gear, passives, quest rewards, act penalty).
+Quest rewards (+10% cold in Act 1, lightning in Act 2, fire in Act 3) are counted up to your act. Untick **Count resistance quest rewards** if you skipped them.
 
 **Also:** set **Fighting** to *Maps*, *Boss*, *Pinnacle* or *Uber* so the numbers match what you're fighting. **Copy build code** gives you a code to paste back into Path of Building or share.
 
@@ -53,6 +56,7 @@ Send me a message with:
 ## Good to know
 
 - The damage and defence numbers are the same as Path of Building's.
+- Item pictures come from [RePoE](https://repoe-fork.github.io/), loaded from the internet.
 - Your build is remembered between sessions. **Change build** starts over.
 - If damage shows close to 0, the app tells you why (usually the build code had no skills).
 - The version number is next to the logo. Please include it when you report a problem.

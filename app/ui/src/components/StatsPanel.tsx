@@ -1,9 +1,25 @@
 import React from "react";
 import { LuTriangleAlert } from "react-icons/lu";
-import type { BuildState } from "../types";
+import type { BuildState, ResistSources } from "../types";
 import { formatStat } from "../format";
 
-export function StatsPanel({ state }: { state: BuildState }) {
+function signed(n: number) {
+	return `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n)}`;
+}
+
+// "Gear +90 · Quests +10 · Act penalty −60"
+function sourceLine(s?: ResistSources) {
+	if (!s) return "";
+	const parts: string[] = [];
+	if (s.gear) parts.push(`Gear ${signed(s.gear)}`);
+	if (s.tree) parts.push(`Passives ${signed(s.tree)}`);
+	if (s.quest) parts.push(`Quests ${signed(s.quest)}`);
+	if (s.other) parts.push(`Other ${signed(s.other)}`);
+	if (s.penalty) parts.push(`Act penalty ${signed(s.penalty)}`);
+	return parts.join(" · ");
+}
+
+export function StatsPanel({ state, onProgress, onQuestResists }: { state: BuildState; onProgress: (p: string) => void; onQuestResists: (on: boolean) => void }) {
 	const headline = state.stats.filter((s) => s.key === "damage" || s.key === "ehp");
 	const others = state.stats.filter((s) => s.key !== "damage" && s.key !== "ehp");
 	return (
@@ -21,6 +37,22 @@ export function StatsPanel({ state }: { state: BuildState }) {
 			</div>
 			{state.damageHint && <div className="hint-box">{state.damageHint}</div>}
 			<div className="section-label">Resistances</div>
+			<div className="progress-row">
+				<label>
+					<span className="muted small">Where are you?</span>
+					<select value={state.progress} onChange={(e) => onProgress(e.target.value)} aria-label="Where are you in the game">
+						{state.progressList.map((p) => (
+							<option key={p.id} value={p.id}>
+								{p.label}: {p.penalty === 0 ? "no penalty" : `${p.penalty}% resistances`}
+							</option>
+						))}
+					</select>
+				</label>
+				<label className="check">
+					<input type="checkbox" checked={state.questResists} onChange={(e) => onQuestResists(e.target.checked)} />
+					<span className="small">Count resistance quest rewards</span>
+				</label>
+			</div>
 			<div className="resists">
 				{state.resistances.map((r) => {
 					const pct = Math.max(0, Math.min(100, (r.value / Math.max(r.max, 1)) * 100));
@@ -34,6 +66,10 @@ export function StatsPanel({ state }: { state: BuildState }) {
 							</div>
 							<div className="bar">
 								<div className="bar-fill" style={{ width: `${pct}%` }} />
+							</div>
+							<div className="resist-src">
+								{sourceLine(r.sources)}
+								{r.total !== undefined && r.total > r.max && <span className="over"> · {r.total - r.max}% over the cap</span>}
 							</div>
 						</div>
 					);

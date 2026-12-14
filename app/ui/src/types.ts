@@ -41,11 +41,21 @@ export interface Stat {
 	warn?: boolean;
 }
 
+export interface ResistSources {
+	gear: number;
+	tree: number;
+	quest: number;
+	penalty: number;
+	other: number;
+}
+
 export interface Resistance {
 	key: string;
 	label: string;
 	value: number;
 	max: number;
+	total?: number;
+	sources?: ResistSources;
 	capped: boolean;
 	negative: boolean;
 }
@@ -77,6 +87,9 @@ export interface BuildState {
 	goals: Choice[];
 	stats: Stat[];
 	damageHint?: string;
+	progress: string;
+	progressList: { id: string; label: string; penalty: number }[];
+	questResists: boolean;
 	resistances: Resistance[];
 	attributes: Attribute[];
 	warnings: string[];
@@ -123,6 +136,7 @@ export interface RatedListing {
 	index: number;
 	id?: string;
 	price: { amount?: number; currency?: string };
+	icon?: string;
 	whisper?: string;
 	item?: Item;
 	result?: SlotResult;

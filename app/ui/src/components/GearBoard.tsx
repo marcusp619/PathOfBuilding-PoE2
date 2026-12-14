@@ -2,6 +2,7 @@ import React from "react";
 import { LuSearch, LuCircleAlert } from "react-icons/lu";
 import type { BuildState, GearSlot } from "../types";
 import { formatPct, rarityClass, slotShort } from "../format";
+import { ItemArt } from "./ItemArt";
 
 interface Props {
 	state: BuildState;
@@ -88,6 +89,11 @@ function SlotCard({ slot, active, onSelect, onFind }: { slot: GearSlot; active: 
 				<span className="slot-name">{label}</span>
 				<span className={`status-dot`} title={slot.status === "EMPTY" ? "Empty" : slot.status === "WEAK" ? "Weak" : "Fine"} />
 			</div>
+			{slot.item && (
+				<div className="slot-art">
+					<ItemArt item={slot.item} size={46} />
+				</div>
+			)}
 			{slot.item ? (
 				<>
 					<div className={`slot-item ${rarityClass(slot.item.rarity)}`}>{slot.item.title}</div>

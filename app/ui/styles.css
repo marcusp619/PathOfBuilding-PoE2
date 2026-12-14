@@ -709,7 +709,8 @@ button:disabled {
 }
 .other-slot {
 	display: grid;
-	grid-template-columns: 70px auto 1fr 1fr;
+	grid-template-columns: 80px auto 90px 90px;
+	justify-content: start;
 	gap: 10px;
 	align-items: center;
 	font-size: 12px;
@@ -1160,4 +1161,213 @@ button:disabled {
 .note {
 	flex-basis: 100%;
 	color: var(--warn);
+}
+
+/* Compare card */
+.compare-card {
+	margin-bottom: 18px;
+	border-left: 3px solid var(--line);
+}
+.verdict-edge-upgrade {
+	border-left-color: var(--up);
+}
+.verdict-edge-sidegrade {
+	border-left-color: var(--side);
+}
+.verdict-edge-downgrade {
+	border-left-color: var(--down);
+}
+.compare-top {
+	display: flex;
+	align-items: stretch;
+	gap: 14px;
+	flex-wrap: wrap;
+}
+.compare-top .verdict {
+	min-width: 230px;
+	text-align: left;
+	padding: 10px 18px;
+}
+.delta-row.compact {
+	margin-top: 0;
+	min-width: 280px;
+}
+.delta-row.compact .delta {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+.compare-actions {
+	margin-left: auto;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.compare-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+	gap: 22px;
+	margin-top: 14px;
+	align-items: start;
+}
+.compare-items {
+	display: grid;
+	grid-template-columns: 1fr 26px 1fr;
+	align-items: start;
+}
+.compare-items .item-card {
+	margin-top: 0;
+}
+.compare-arrow {
+	display: grid;
+	place-items: center;
+	color: var(--dim);
+	padding-top: 40px;
+}
+.item-label {
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.9px;
+	text-transform: uppercase;
+	color: var(--dim);
+	margin-bottom: 6px;
+}
+.empty-card {
+	min-height: 120px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+}
+.mod {
+	position: relative;
+	padding: 0 4px;
+	border-radius: 3px;
+}
+.mod.mark-added,
+.mod.mark-better {
+	background: rgba(61, 220, 151, 0.1);
+	box-shadow: inset 2px 0 0 var(--up);
+}
+.mod.mark-worse {
+	background: rgba(255, 92, 108, 0.1);
+	box-shadow: inset 2px 0 0 var(--down);
+}
+.mod.mark-lost {
+	color: #8c8ca8;
+	text-decoration: line-through;
+	text-decoration-color: rgba(255, 92, 108, 0.7);
+	box-shadow: inset 2px 0 0 var(--down);
+}
+.legend {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 10px;
+}
+.lg {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+	margin-left: 8px;
+}
+.lg:first-child {
+	margin-left: 0;
+}
+.lg-added,
+.lg-better {
+	background: var(--up);
+}
+.lg-worse,
+.lg-lost {
+	background: var(--down);
+}
+.lg-better {
+	opacity: 0.6;
+}
+.lg-lost {
+	opacity: 0.6;
+}
+.why .section-label {
+	margin-top: 0;
+}
+.why-line {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 3px;
+	padding: 7px 0;
+	border-bottom: 1px solid var(--line-soft);
+}
+.why-line:last-child {
+	border-bottom: 0;
+}
+.why-text {
+	color: #b4c3ff;
+	font-size: 13px;
+}
+.why-bar {
+	height: 6px;
+	background: var(--bg-deep);
+	border-radius: 3px;
+	overflow: hidden;
+}
+.why-fill {
+	height: 100%;
+	background: linear-gradient(90deg, var(--gold), #e0892e);
+	border-radius: 3px;
+}
+.why-line.neg .why-fill {
+	background: var(--down);
+}
+.why-value {
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--text);
+}
+.why-value .bad {
+	color: var(--down);
+	font-weight: 600;
+}
+.hint-box {
+	margin-top: 10px;
+	background: var(--gold-soft);
+	color: #f6d27a;
+	border: 1px solid rgba(242, 191, 67, 0.3);
+	border-radius: 8px;
+	padding: 9px 12px;
+	font-size: 13px;
+}
+.hero-cta {
+	margin-top: 22px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+}
+@media (max-width: 1100px) {
+	.compare-body {
+		grid-template-columns: 1fr;
+	}
+}
+.version {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--dim);
+	margin-left: -2px;
+}
+.update-bar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 8px 24px;
+	background: linear-gradient(90deg, rgba(242, 191, 67, 0.16), rgba(242, 191, 67, 0.06));
+	border-bottom: 1px solid rgba(242, 191, 67, 0.3);
+	color: #f6d27a;
+	font-size: 13px;
+}
+.update-bar .primary-btn {
+	padding: 5px 14px;
+	font-size: 13px;
 }

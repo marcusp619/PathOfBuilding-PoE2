@@ -1,6 +1,6 @@
 [package]
 name = "pob2-simple"
-version = "0.1.0"
+version = "0.1.1"
 description = "A beginner-friendly desktop app on top of Path of Building's PoE2 calculations"
 edition = "2021"
 license = "MIT"

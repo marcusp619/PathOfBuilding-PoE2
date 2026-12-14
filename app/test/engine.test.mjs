@@ -65,6 +65,16 @@ test("rates a pasted ring for both ring slots, best first", async () => {
 	assert.ok(check.results[0].score >= check.results[1].score);
 });
 
+test("shows the item it replaces and what each line adds", async () => {
+	const check = await call("checkItem", { raw: ring + "\nThis line is not a real modifier", goal: "BALANCED" });
+	assert.equal(check.current.title, "Venopuncture");
+	assert.equal(check.why.length, 4);
+	assert.equal(check.why[0].text, "+35% to Lightning Resistance");
+	assert.ok(check.why[0].survival > 5);
+	const fake = check.why.find((l) => l.unsupported);
+	assert.equal(fake.score, 0);
+});
+
 test("explains when the text isn't an item", async () => {
 	await assert.rejects(call("checkItem", { raw: "hello there" }), /doesn't look like/);
 });
@@ -116,6 +126,21 @@ test("rates trade listings against the build", async () => {
 	assert.deepEqual(items[0].price, { amount: 3, currency: "divine" });
 	assert.equal(items[0].result.slot, "Ring 1");
 	assert.ok(items[0].result.score > items[1].result.score);
+});
+
+test("explains a zero damage number", async () => {
+	const state = await call("newBuild", { className: "Warrior" });
+	assert.equal(state.className, "Warrior");
+	assert.equal(state.skills.length, 0);
+	assert.match(state.damageHint ?? "", /No skills yet/);
+});
+
+test("loads the example build", async () => {
+	const state = await call("loadExample");
+	assert.equal(state.className, "Sorceress");
+	assert.ok(state.stats.find((s) => s.key === "damage").value > 0);
+	assert.equal(state.damageHint, undefined);
+	assert.ok(!state.attributes.some((a) => a.unmet), "example meets its requirements");
 });
 
 test("exports the build", async () => {

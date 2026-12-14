@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { LuFileInput, LuUserPlus, LuShirt, LuClipboardPaste, LuSearch } from "react-icons/lu";
+import { LuFileInput, LuUserPlus, LuShirt, LuClipboardPaste, LuSearch, LuSparkles } from "react-icons/lu";
 import { Pills } from "./Pills";
 
 interface Props {
@@ -8,9 +8,10 @@ interface Props {
 	error?: string;
 	onImport: (code: string) => void;
 	onNew: (className: string) => void;
+	onExample: () => void;
 }
 
-export function Welcome({ classes, busy, error, onImport, onNew }: Props) {
+export function Welcome({ classes, busy, error, onImport, onNew, onExample }: Props) {
 	const [code, setCode] = useState("");
 	const [className, setClassName] = useState(classes[0] || "");
 	return (
@@ -23,6 +24,12 @@ export function Welcome({ classes, busy, error, onImport, onNew }: Props) {
 				<p className="muted">
 					The same calculations as Path of Building, without the 400 buttons. Bring in your build, paste an item, get a straight answer.
 				</p>
+				<div className="hero-cta">
+					<button className="secondary-btn big" onClick={onExample} disabled={busy}>
+						<LuSparkles /> Try it with an example character
+					</button>
+					<span className="muted small">No build code needed. Switch to your own any time.</span>
+				</div>
 			</div>
 
 			<div className="how">

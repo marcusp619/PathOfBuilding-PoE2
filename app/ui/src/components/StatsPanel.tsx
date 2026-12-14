@@ -19,6 +19,7 @@ export function StatsPanel({ state }: { state: BuildState }) {
 					</div>
 				))}
 			</div>
+			{state.damageHint && <div className="hint-box">{state.damageHint}</div>}
 			<div className="section-label">Resistances</div>
 			<div className="resists">
 				{state.resistances.map((r) => {

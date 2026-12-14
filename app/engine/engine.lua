@@ -200,7 +200,10 @@ local function skillList(build)
 	local list = { }
 	local control = build.controls.mainSocketGroup
 	for index, entry in ipairs(control and control.list or { }) do
-		table.insert(list, { index = index, label = stripColors(type(entry) == "table" and entry.label or entry) })
+		local label = stripColors(type(entry) == "table" and entry.label or entry)
+		if not label:match("^<") then
+			table.insert(list, { index = index, label = label })
+		end
 	end
 	return list, control and control.selIndex or 1
 end
@@ -255,6 +258,20 @@ function engine.state()
 	if (output.SpiritUnreserved or 0) < 0 then
 		table.insert(warnings, "Not enough Spirit for your skills")
 	end
+	-- Explain a zero damage number instead of just showing 0
+	local damageHint
+	local hasSkills = false
+	for _, group in ipairs(build.skillsTab.socketGroupList or { }) do
+		if group.gemList and #group.gemList > 0 then
+			hasSkills = true
+			break
+		end
+	end
+	if not hasSkills then
+		damageHint = "No skills yet, so damage is just a bare-handed hit. Bring in a build code that includes your skills to see your real damage."
+	elseif SimpleVerdict.DamageOf(output) < 1 then
+		damageHint = "Your main skill doesn't deal damage itself (for example an aura, buff or minion skill). Pick your attack or spell under the class name."
+	end
 	local classes = { }
 	for _, class in pairs(spec and spec.tree.classes or { }) do
 		table.insert(classes, class.name)
@@ -273,6 +290,7 @@ function engine.state()
 		goal = main.simpleGoal or "BALANCED",
 		goals = SimpleVerdict.goals,
 		stats = statList(output),
+		damageHint = damageHint,
 		resistances = resistances(output),
 		attributes = attributes(output),
 		warnings = warnings,
@@ -315,11 +333,59 @@ function engine.checkItem(raw, goalId)
 	table.sort(results, function(a, b)
 		return a.score > b.score
 	end)
+	local best = results[1]
+	local current, why
+	if best then
+		current = describeItem(itemsTab.items[itemsTab.slots[best.slot].selItemId])
+		why = engine.lineImpact(item, best.slot, calcFunc, calcBase, goalId)
+	end
 	return {
 		item = describeItem(item),
 		results = results,
-		best = results[1],
+		best = best,
+		current = current,
+		why = why,
 	}
+end
+
+-- How much each line of an item adds in a slot: test the item with that one line removed.
+-- Returns lines sorted by impact, biggest first.
+function engine.lineImpact(item, slotName, calcFunc, calcBase, goalId)
+	local goal = goalId or main.simpleGoal
+	local full = SimpleVerdict.Evaluate(calcBase, calcFunc({ repSlotName = slotName, repItem = item }), goal, true)
+	local raw = item:BuildRaw()
+	local lines = { }
+	for _, group in ipairs({ { "enchantModLines", "enchant" }, { "implicitModLines", "implicit" }, { "explicitModLines", "explicit" } }) do
+		for index, modLine in ipairs(item[group[1]] or { }) do
+			if modLine.line and modLine.line ~= "" then
+				local copy = new("Item"):Item(raw)
+				local list = copy[group[1]]
+				if list and list[index] then
+					table.remove(list, index)
+					copy:BuildModList()
+					local without = SimpleVerdict.Evaluate(calcBase, calcFunc({ repSlotName = slotName, repItem = copy }), goal, true)
+					local function delta(a, b)
+						if a == nil or b == nil then
+							return nil
+						end
+						return a - b
+					end
+					table.insert(lines, {
+						text = stripColors(modLine.line),
+						kind = group[2],
+						unsupported = (modLine.extra ~= nil) or nil,
+						damage = delta(full.damagePct, without.damagePct),
+						survival = delta(full.survivalPct, without.survivalPct),
+						score = full.score - without.score,
+					})
+				end
+			end
+		end
+	end
+	table.sort(lines, function(a, b)
+		return math.abs(a.score) > math.abs(b.score)
+	end)
+	return lines
 end
 
 -- Requests -------------------------------------------------------------------
@@ -348,6 +414,17 @@ end
 
 function methods.loadXml(params)
 	loadBuildFromXML(params.xml, params.name or "Imported build")
+	closePopups()
+	frame(2)
+	return engine.state()
+end
+
+-- A ready-made character so people can try everything without a build code
+function methods.loadExample()
+	local file = assert(io.open("../app/engine/example.xml", "rb"), "The example build is missing.")
+	local xml = file:read("*a")
+	file:close()
+	loadBuildFromXML(xml, "Example: Spark Sorceress")
 	closePopups()
 	frame(2)
 	return engine.state()

@@ -46,9 +46,19 @@ function http(request: { method?: string; url: string; body?: string; headers?: 
 
 const TRADE = "https://www.pathofexile.com";
 
+export interface UpdateInfo {
+	available: boolean;
+	current: string;
+	version?: string;
+	notes?: string;
+	page?: string;
+	download?: string;
+}
+
 export const api = {
 	state: () => engine<BuildState>("getState"),
 	newBuild: (className?: string) => engine<BuildState>("newBuild", { className }),
+	loadExample: () => engine<BuildState>("loadExample"),
 	checkItem: (raw: string, goal: string) => engine<ItemCheck>("checkItem", { raw, goal }),
 	equip: (raw: string, slot: string) => engine<BuildState>("equipItem", { raw, slot }),
 	unequip: (slot: string) => engine<BuildState>("unequip", { slot }),
@@ -56,6 +66,9 @@ export const api = {
 	setGoal: (goal: string) => engine<BuildState>("setGoal", { goal }),
 	setMainSkill: (index: number) => engine<BuildState>("setMainSkill", { index }),
 	requiredStats: (slot: string) => engine<RequiredStat[]>("requiredStats", { slot }),
+	checkUpdate: () => shell<UpdateInfo>("check_update", {}),
+	// Downloads the new installer and starts it; the app closes itself
+	installUpdate: (url: string) => shell<void>("install_update", { url }),
 
 	// A build code, or a pobb.in / poe.ninja link to one
 	async importBuild(input: string): Promise<BuildState> {

@@ -16,9 +16,12 @@ The calculations come from [Path of Building 2 Community](https://github.com/Pat
 
 No Path of Building install is needed. Everything is included.
 
+**Updates:** when a new version is out, a bar at the top of the app says so. Click **Update now** and the installer runs for you. Your build is kept. (Version 0.1.0 doesn't have this yet. If you have it, download the new installer once by hand.)
+
 ## How to use it
 
-**1. Bring in your build.** Paste a build code, or a pobb.in link. To get a code: in Path of Building use *Import/Export Build → Generate*. On poe.ninja, open a character and choose *Export to Path of Building*. Want to try it without a build? Pick a class under **Start fresh**.
+**1. Bring in your build.** Paste a build code, or a pobb.in link. To get a code: in Path of Building use *Import/Export Build → Generate*. On poe.ninja, open a character and choose *Export to Path of Building*.
+No build handy? Click **Try it with an example character** to play with a ready-made Sorceress, or pick a class under **Start fresh**.
 
 **2. Check your gear.** Your gear is sorted like a tier list:
 **1 Shop first** (empty or your weakest slot), **2 Upgrade next**, **3 Doing fine**.
@@ -27,7 +30,8 @@ Each card shows how much damage and survivability that item gives you. Click a c
 ![Gear screen](docs/screenshots/gear.png)
 
 **3. Is this item better?** In game, hover an item and press **Ctrl+C**. Come back and press **Ctrl+V** anywhere.
-You get **Upgrade**, **Sidegrade** or **Downgrade**, the change in damage and survivability, and a warning if a resistance drops or you'd miss an attribute requirement. Click **Equip** to try it on.
+You get **Upgrade**, **Sidegrade** or **Downgrade**, the change in damage and survivability, and a warning if a resistance drops or you'd miss an attribute requirement.
+The new item sits next to the one it replaces, with differences highlighted: green for new or higher lines, red for lower lines or ones you'd lose. **Why** shows what each line is worth to your build, biggest first, so you learn which stats matter for you. Click **Equip** to try it on.
 
 ![Item check](docs/screenshots/item-check.png)
 
@@ -50,6 +54,8 @@ Send me a message with:
 
 - The damage and defence numbers are the same as Path of Building's.
 - Your build is remembered between sessions. **Change build** starts over.
+- If damage shows close to 0, the app tells you why (usually the build code had no skills).
+- The version number is next to the logo. Please include it when you report a problem.
 - Not in this version yet: signing in with your Path of Exile account to import a character (paste a build code instead), and the passive tree.
 - Windows only for now.
 

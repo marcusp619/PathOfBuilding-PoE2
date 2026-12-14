@@ -56,6 +56,22 @@ jobs:
           copy %RUNNER_TEMP%\LuaJIT\src\lua51.dll %GITHUB_WORKSPACE%\app\src-tauri\luajit\
           copy %RUNNER_TEMP%\luautf8\lua-utf8.dll %GITHUB_WORKSPACE%\app\src-tauri\luajit\
 
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        shell: bash
+        working-directory: app
+        run: |
+          VERSION="${GITHUB_REF#refs/tags/app-v}"
+          node -e '
+            const fs = require("fs"), v = process.argv[1];
+            const conf = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8"));
+            conf.version = v;
+            fs.writeFileSync("src-tauri/tauri.conf.json", JSON.stringify(conf, null, "\t") + "\n");
+            const cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8").replace(/^version = ".*"$/m, `version = "${v}"`);
+            fs.writeFileSync("src-tauri/Cargo.toml", cargo);
+          ' "$VERSION"
+          grep -n '"version"' src-tauri/tauri.conf.json
+
       - name: Install
         working-directory: app
         run: npm install

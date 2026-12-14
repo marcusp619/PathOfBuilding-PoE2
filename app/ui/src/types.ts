@@ -76,6 +76,7 @@ export interface BuildState {
 	goal: string;
 	goals: Choice[];
 	stats: Stat[];
+	damageHint?: string;
 	resistances: Resistance[];
 	attributes: Attribute[];
 	warnings: string[];
@@ -95,10 +96,21 @@ export interface SlotResult {
 	warnings: string[];
 }
 
+export interface LineImpact {
+	text: string;
+	kind: ModLine["kind"];
+	unsupported?: boolean;
+	damage?: number;
+	survival?: number;
+	score: number;
+}
+
 export interface ItemCheck {
 	item: Item;
 	results: SlotResult[];
 	best?: SlotResult;
+	current?: Item;
+	why?: LineImpact[];
 }
 
 export interface RequiredStat {

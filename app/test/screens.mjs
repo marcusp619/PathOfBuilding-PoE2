@@ -22,8 +22,12 @@ await page.reload();
 await page.waitForSelector(".welcome");
 await page.screenshot({ path: `${out}/1_welcome.png` });
 
-await page.fill(".welcome textarea", code);
-await page.click("text=Load build");
+if (process.env.USE_CODE) {
+	await page.fill(".welcome textarea", code);
+	await page.click("text=Load build");
+} else {
+	await page.click("text=Try it with an example character");
+}
 await page.waitForSelector(".gear-board", { timeout: 30000 });
 await page.screenshot({ path: `${out}/2_gear.png`, fullPage: true });
 
@@ -34,7 +38,7 @@ await page.evaluate((text) => {
 	window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data }));
 }, ring);
 await page.waitForSelector(".verdict", { timeout: 30000 });
-await page.screenshot({ path: `${out}/3_check.png`, fullPage: true });
+await page.screenshot({ path: `${out}/3_check.png` });
 
 // slot detail
 await page.click(".slot-card >> nth=0");

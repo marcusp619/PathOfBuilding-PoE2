@@ -82,7 +82,7 @@ function SimpleVerdict.Warnings(baseOutput, newOutput)
 	end
 	for _, attr in ipairs(attributes) do
 		if isMet(baseOutput, attr) and not isMet(newOutput, attr) then
-			t_insert(warnings, s_format("You won't meet a %s requirement (%d needed, %d have)", attr.label, newOutput[attr.req] or 0, newOutput[attr.have] or 0))
+			t_insert(warnings, s_format("You won't meet the %s requirement (%d needed, %d have)", attr.label, newOutput[attr.req] or 0, newOutput[attr.have] or 0))
 		end
 	end
 	local baseSpirit = baseOutput.SpiritUnreserved

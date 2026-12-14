@@ -109,6 +109,12 @@ const routes = {
 	"/api/encode": ({ xml }) => ({ code: encodeBuildCode(xml) }),
 	"/api/gzip": ({ text }) => ({ value: gzipBase64Url(text) }),
 	"/api/http": (request) => outbound(request),
+	// The desktop app updates itself from GitHub releases; nothing to do in the browser
+	// FAKE_UPDATE=1 shows the update banner for testing
+	"/api/check_update": () =>
+		process.env.FAKE_UPDATE
+			? { available: true, current: "0.1.0", version: "0.1.1", download: "https://example.invalid/setup.exe" }
+			: { available: false, current: "dev" },
 };
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };

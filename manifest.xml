@@ -1373,7 +1373,7 @@
 	<File name="Modules/ModTools.lua" part="program" sha1="bcce748f2062e311a0954b051dc5bfa29206b7a7" />
 	<File name="Modules/SimpleGear.lua" part="program" sha1="5aec9f3bdc27660b4b6b593ec4b98e4b2a6c59ce" />
 	<File name="Modules/SimpleTheme.lua" part="program" sha1="643bf5f6042288d1cf4ee5353cfef9259ddc678e" />
-	<File name="Modules/SimpleVerdict.lua" part="program" sha1="bd6962c7831fd161995d09a760f5de5da932a671" />
+	<File name="Modules/SimpleVerdict.lua" part="program" sha1="113908e3c98e1a0e447bb65cc51abd4ff0d78ffa" />
 	<File name="Modules/StatDescriber.lua" part="program" sha1="7cf07b2c95f8c7cf2c6e4289e19ff254da8aa220" />
 	<File name="Modules/Utils.lua" part="program" sha1="faa38c133d65764ca355bf9783b93898dda94c38" />
 	<File name="UpdateApply.lua" part="program" sha1="747d1e0687c60bad17fc2e04e6b020679c83a0bc" />

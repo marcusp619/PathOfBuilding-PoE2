@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { LuCopy, LuCheck, LuRotateCcw, LuSwords } from "react-icons/lu";
+import { LuCopy, LuCheck, LuRotateCcw, LuSwords, LuDownload } from "react-icons/lu";
 import type { BuildState, ItemCheck } from "./types";
-import { api, engine } from "./backend";
+import { api, engine, type UpdateInfo } from "./backend";
 import { Pills } from "./components/Pills";
 import { GearBoard } from "./components/GearBoard";
 import { ItemCheckPanel } from "./components/ItemCheckPanel";
 import { StatsPanel } from "./components/StatsPanel";
 import { FindUpgrade } from "./components/FindUpgrade";
 import { SlotDetail } from "./components/SlotDetail";
+import { CompareCard } from "./components/CompareCard";
 import { Welcome } from "./components/Welcome";
 
 const SAVE_KEY = "lastBuildXml";
@@ -39,6 +40,29 @@ export function App() {
 	const [selected, setSelected] = useState<string>();
 	const [finder, setFinder] = useState<string>();
 	const [copied, setCopied] = useState(false);
+	const [update, setUpdate] = useState<UpdateInfo>();
+	const [updating, setUpdating] = useState<string>();
+
+	// Check GitHub for a newer version once per launch
+	useEffect(() => {
+		api.checkUpdate().then(setUpdate, () => undefined);
+	}, []);
+
+	const updateBar = (
+		<UpdateBar
+			update={update}
+			status={updating}
+			onInstall={async () => {
+				if (!update?.download) return;
+				setUpdating("Downloading the update… the installer opens in a moment.");
+				try {
+					await api.installUpdate(update.download);
+				} catch (err) {
+					setUpdating(`${(err as Error).message}. You can download it from the Releases page instead.`);
+				}
+			}}
+		/>
+	);
 
 	// Keep the build between sessions
 	const remember = useCallback(async () => {
@@ -90,6 +114,7 @@ export function App() {
 			setCheckError(undefined);
 			try {
 				setCheck(await api.checkItem(raw, state.goal));
+				window.scrollTo({ top: 0, behavior: "smooth" });
 			} catch (err) {
 				setCheck(undefined);
 				setCheckError((err as Error).message);
@@ -127,13 +152,14 @@ export function App() {
 
 	if (!loaded) {
 		return (
-			<Shell>
+			<Shell version={update?.current} banner={updateBar}>
 				<Welcome
 					classes={state.classes}
 					busy={busy}
 					error={error}
 					onImport={(code) => apply(api.importBuild(code))}
 					onNew={(className) => apply(api.newBuild(className))}
+					onExample={() => apply(api.loadExample())}
 				/>
 			</Shell>
 		);
@@ -144,6 +170,8 @@ export function App() {
 
 	return (
 		<Shell
+			version={update?.current}
+			banner={updateBar}
 			actions={
 				<>
 					<button
@@ -207,23 +235,20 @@ export function App() {
 				</div>
 			</section>
 			{error && <div className="error-box">{error}</div>}
+			{check && (
+				<CompareCard
+					check={check}
+					onEquip={async (raw, slot) => {
+						await apply(api.equip(raw, slot));
+						setCheck(undefined);
+					}}
+					onClose={() => setCheck(undefined)}
+				/>
+			)}
 			<div className={`main-grid ${busy ? "is-busy" : ""}`}>
 				<GearBoard state={state} selected={selected} onSelect={(s) => setSelected(s === selected ? undefined : s)} onFind={setFinder} />
 				<div className="side-col">
-					<ItemCheckPanel
-						check={check}
-						busy={checking}
-						error={checkError}
-						onCheck={runCheck}
-						onEquip={async (raw, slot) => {
-							await apply(api.equip(raw, slot));
-							setCheck(undefined);
-						}}
-						onClear={() => {
-							setCheck(undefined);
-							setCheckError(undefined);
-						}}
-					/>
+					<ItemCheckPanel busy={checking} error={checkError} hasResult={!!check} onCheck={runCheck} />
 					{selectedSlot && (
 						<SlotDetail
 							slot={selectedSlot}
@@ -250,7 +275,24 @@ export function App() {
 	);
 }
 
-function Shell({ children, actions }: { children: React.ReactNode; actions?: React.ReactNode }) {
+function UpdateBar({ update, status, onInstall }: { update?: UpdateInfo; status?: string; onInstall: () => void }) {
+	if (!update?.available) return null;
+	return (
+		<div className="update-bar" role="status">
+			<LuDownload />
+			<span>
+				<strong>PoB2 Simple {update.version}</strong> is ready. {status || "It takes about a minute and keeps your build."}
+			</span>
+			{!status && (
+				<button className="primary-btn" onClick={onInstall}>
+					Update now
+				</button>
+			)}
+		</div>
+	);
+}
+
+function Shell({ children, actions, version, banner }: { children: React.ReactNode; actions?: React.ReactNode; version?: string; banner?: React.ReactNode }) {
 	return (
 		<div className="app">
 			<header className="topbar">
@@ -259,12 +301,14 @@ function Shell({ children, actions }: { children: React.ReactNode; actions?: Rea
 					<span className="brand-name">
 						PoB2 <span className="gold">Simple</span>
 					</span>
+					{version && <span className="version">{/^\d/.test(version) ? `v${version}` : version}</span>}
 				</div>
 				<nav className="tabs">
 					<span className="tab active">Gear</span>
 				</nav>
 				<div className="topbar-actions">{actions}</div>
 			</header>
+			{banner}
 			<main className="content">{children}</main>
 		</div>
 	);

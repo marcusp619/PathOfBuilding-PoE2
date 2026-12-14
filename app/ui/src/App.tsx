@@ -310,6 +310,9 @@ function Shell({ children, actions, version, banner }: { children: React.ReactNo
 			</header>
 			{banner}
 			<main className="content">{children}</main>
+			<footer className="footer">
+				Calculations by Path of Building Community. This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
+			</footer>
 		</div>
 	);
 }

@@ -1437,3 +1437,10 @@ button:disabled {
 .listing-note {
 	margin: -2px 0 8px;
 }
+
+.footer {
+	text-align: center;
+	color: var(--dim);
+	font-size: 11px;
+	padding: 0 24px 22px;
+}

@@ -57,6 +57,7 @@ Send me a message with:
 
 - The damage and defence numbers are the same as Path of Building's.
 - Item pictures come from [RePoE](https://repoe-fork.github.io/), loaded from the internet.
+- This product isn't affiliated with or endorsed by Grinding Gear Games in any way.
 - Your build is remembered between sessions. **Change build** starts over.
 - If damage shows close to 0, the app tells you why (usually the build code had no skills).
 - The version number is next to the logo. Please include it when you report a problem.

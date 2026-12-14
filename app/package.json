@@ -1,0 +1,26 @@
+{
+	"name": "pob2-simple",
+	"version": "0.1.0",
+	"private": true,
+	"description": "A beginner-friendly desktop app on top of Path of Building's PoE2 calculations",
+	"type": "module",
+	"scripts": {
+		"build:ui": "node ui/build.mjs",
+		"dev": "node ui/build.mjs && node dev/server.mjs",
+		"test": "node --test test/engine.test.mjs",
+		"typecheck": "tsc --noEmit -p ui",
+		"tauri": "tauri"
+	},
+	"dependencies": {
+		"react": "^19.2.0",
+		"react-dom": "^19.2.0",
+		"react-icons": "^5.5.0"
+	},
+	"devDependencies": {
+		"@tauri-apps/cli": "^2.9.0",
+		"@types/react": "^19.2.0",
+		"@types/react-dom": "^19.2.0",
+		"esbuild": "^0.25.0",
+		"typescript": "^5.9.0"
+	}
+}

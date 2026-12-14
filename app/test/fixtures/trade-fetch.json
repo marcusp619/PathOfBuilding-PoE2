@@ -1,0 +1,10 @@
+{"result":[
+ {"id":"aaa111","listing":{"price":{"type":"~price","amount":3,"currency":"divine"},"whisper":"@Seller Hi, I would like to buy your Storm Loop","account":{"name":"Seller"}},
+  "item":{"rarity":"Rare","name":"Storm Loop","typeLine":"Gold Ring","baseType":"Gold Ring","ilvl":80,
+   "requirements":[{"name":"Level","values":[["40",0]]}],
+   "implicitMods":[{"description":"12% increased Rarity of Items found"}],
+   "explicitMods":[{"description":"+70 to maximum Life"},{"description":"+40% to Fire Resistance"},{"description":"+38% to Cold Resistance"}]}},
+ {"id":"bbb222","listing":{"price":{"type":"~price","amount":40,"currency":"exalted"},"whisper":"@Other Hi","account":{"name":"Other"}},
+  "item":{"rarity":"Rare","name":"Dusk Band","typeLine":"Iron Ring","baseType":"Iron Ring","ilvl":75,
+   "explicitMods":[{"description":"+12 to maximum Life"}]}}
+]}

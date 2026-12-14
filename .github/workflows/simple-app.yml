@@ -1,0 +1,91 @@
+name: PoB2 Simple app
+
+on:
+  push:
+    branches: [app]
+    tags: ["app-v*"]
+    paths: ["app/**", "src/**", ".github/workflows/simple-app.yml"]
+  workflow_dispatch:
+
+jobs:
+  engine-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build LuaJIT and lua-utf8
+        run: |
+          git clone --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git /tmp/LuaJIT
+          make -C /tmp/LuaJIT -j4
+          git clone --depth 1 https://github.com/starwing/luautf8.git /tmp/luautf8
+          gcc -O2 -shared -fPIC -I/tmp/LuaJIT/src -o /tmp/luautf8/lua-utf8.so /tmp/luautf8/lutf8lib.c
+      - name: Engine tests
+        env:
+          LUAJIT: /tmp/LuaJIT/src/luajit
+          LUA_CPATH: /tmp/luautf8/?.so;;
+        run: node --test app/test/engine.test.mjs
+
+  windows:
+    needs: engine-tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build LuaJIT and lua-utf8
+        shell: cmd
+        run: |
+          git clone --depth 1 --branch v2.1 https://github.com/LuaJIT/LuaJIT.git %RUNNER_TEMP%\LuaJIT
+          cd /d %RUNNER_TEMP%\LuaJIT\src && call msvcbuild.bat || exit /b 1
+          git clone --depth 1 https://github.com/starwing/luautf8.git %RUNNER_TEMP%\luautf8
+          cd /d %RUNNER_TEMP%\luautf8
+          cl /nologo /O2 /LD /I%RUNNER_TEMP%\LuaJIT\src lutf8lib.c %RUNNER_TEMP%\LuaJIT\src\lua51.lib /Fe:lua-utf8.dll /link /EXPORT:luaopen_utf8 || exit /b 1
+          mkdir %GITHUB_WORKSPACE%\app\src-tauri\luajit
+          copy %RUNNER_TEMP%\LuaJIT\src\luajit.exe %GITHUB_WORKSPACE%\app\src-tauri\luajit\
+          copy %RUNNER_TEMP%\LuaJIT\src\lua51.dll %GITHUB_WORKSPACE%\app\src-tauri\luajit\
+          copy %RUNNER_TEMP%\luautf8\lua-utf8.dll %GITHUB_WORKSPACE%\app\src-tauri\luajit\
+
+      - name: Install
+        working-directory: app
+        run: npm install
+
+      - name: Typecheck UI
+        working-directory: app
+        continue-on-error: true
+        run: npx tsc --noEmit -p ui
+
+      - name: Engine smoke test on Windows
+        shell: bash
+        working-directory: app
+        run: |
+          node scripts/stage-engine.mjs
+          cd src-tauri/pob/src
+          export LUA_PATH="../runtime/lua/?.lua;../runtime/lua/?/init.lua;./?.lua;;"
+          export LUA_CPATH="$GITHUB_WORKSPACE/app/src-tauri/luajit/?.dll;;"
+          echo '{"id":1,"method":"ping"}' | ../../luajit/luajit.exe ../app/engine/engine.lua | tee /tmp/out.txt
+          grep -q '"ok":true' /tmp/out.txt
+
+      - name: Build installer
+        working-directory: app
+        run: npx tauri build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PoB2-Simple-windows
+          path: app/src-tauri/target/release/bundle/nsis/*.exe
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: app/src-tauri/target/release/bundle/nsis/*.exe
+          prerelease: true

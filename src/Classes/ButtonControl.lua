@@ -44,6 +44,20 @@ function ButtonClass:Draw(viewPort, noTooltip)
 	local enabled = self:IsEnabled()
 	local mOver = self:IsMouseOver()
 	local locked = self:GetProperty("locked")
+	if locked and enabled and SimpleTheme and SimpleTheme.IsActive() and not self.image then
+		-- Simple mode: the active tab reads as a tab (gold label, gold underline), not a boxed button
+		SetDrawColor(0.15, 0.15, 0.15)
+		DrawImage(nil, x, y, width, height)
+		SimpleTheme.DrawActiveTab(x, y, width, height)
+		local overSize = self.overSizeText or 0
+		DrawString(x + width / 2, y + 2 - overSize, "CENTER_X", height - 4 + overSize * 2, "VAR", SimpleTheme.colors.textGold .. self:GetProperty("label"))
+		if mOver and (not noTooltip or self.forceTooltip) then
+			SetDrawLayer(nil, 100)
+			self:DrawTooltip(x, y, width, height, viewPort)
+			SetDrawLayer(nil, 0)
+		end
+		return
+	end
 	if not enabled then
 		SetDrawColor(0.33, 0.33, 0.33)
 	elseif mOver or locked then

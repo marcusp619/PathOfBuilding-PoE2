@@ -177,16 +177,20 @@ end
 function ItemSlotClass:Draw(viewPort)
 	local x, y = self:GetPos()
 	local width, height = self:GetSize()
-	DrawString(x + self.labelOffset, y + 2, "RIGHT_X", height - 4, "VAR", "^7"..self.label..":")
-	if main.simpleMode and not self.nodeId then
-		-- Simple mode: coloured marker for slot health (empty / weak / fine)
-		local result = SimpleGear.GetResult(self.itemsTab, self.slotName)
-		local color = result and result.status and SimpleGear.colors[result.status]
-		if color then
-			SetDrawColor(color[1], color[2], color[3])
-			DrawImage(nil, x - 125, y + 6, 8, 8)
-			SetDrawColor(1, 1, 1)
-		end
+	local labelText = "^7"..self.label..":"
+	local result = main.simpleMode and not self.nodeId and SimpleGear.GetResult(self.itemsTab, self.slotName)
+	if result and SimpleGear.GetShopFirst(self.itemsTab) == self.slotName then
+		-- Simple mode: the slot to shop for first gets an orange label
+		labelText = colorCodes.WARNING..self.label..":"
+	end
+	DrawString(x + self.labelOffset, y + 2, "RIGHT_X", height - 4, "VAR", labelText)
+	local color = result and result.status and SimpleGear.colors[result.status]
+	if color then
+		-- Simple mode: a small health dot just left of the slot name (empty / weakest / fine)
+		local labelWidth = DrawStringWidth(height - 4, "VAR", labelText)
+		SetDrawColor(color[1], color[2], color[3])
+		DrawImage(nil, x + self.labelOffset - labelWidth - 12, y + 7, 7, 7)
+		SetDrawColor(1, 1, 1)
 	end
 	self.DropDownControl:Draw(viewPort)
 	self:DrawControls(viewPort)

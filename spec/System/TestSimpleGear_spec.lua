@@ -157,6 +157,38 @@ describe("Simple mode gear tools", function()
 		end)
 	end)
 
+	describe("find me an upgrade: must-have stats", function()
+		it("lists the most useful totals first", function()
+			local list = build.itemsTab.simpleFinder:GetRequiredStatList("Ring 1")
+			assert.is_nil(list[1].tradeId)
+			assert.matches("maximum Life", list[2].label, nil, true)
+			assert.is_true(#list > 50)
+		end)
+
+		it("passes the stats the user picked to the trade search", function()
+			equipRing()
+			local finder = build.itemsTab.simpleFinder
+			local tradeQuery = build.itemsTab.tradeQuery
+			finder:Open("Ring 1")
+			local controls = main.popups[1].controls
+			assert.is_false(controls.required2:IsShown())
+			controls.required1:SetSel(2)
+			assert.is_true(controls.required2:IsShown())
+			controls.requiredMin1:SetText("60")
+			controls.search.onClick()
+			local started
+			tradeQuery.tradeQueryGenerator.StartQuery = function(_, slot, options)
+				started = { slot = slot, options = options }
+			end
+			tradeQuery.pbLeague = "Standard"
+			main.onFrameFuncs["SimpleUpgradeFinder"]()
+			assert.is_not_nil(started)
+			assert.are.equal(1, #started.options.requiredMods)
+			assert.are.equal(60, started.options.requiredMods[1].value)
+			assert.matches("life", started.options.requiredMods[1].tradeId)
+		end)
+	end)
+
 	describe("tour and checklist", function()
 		it("shows the tour once on the Gear tab and remembers when it's done", function()
 			main.simpleTourDone = false
@@ -168,7 +200,7 @@ describe("Simple mode gear tools", function()
 			end
 			assert.is_true(main.simpleTourDone)
 			assert.is_false(build.itemsTab:IsSimpleTourActive())
-			build.controls.simpleTour.onClick()
+			build.itemsTab:StartSimpleTour()
 			assert.is_true(build.itemsTab:IsSimpleTourActive())
 		end)
 

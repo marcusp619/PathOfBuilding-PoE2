@@ -204,17 +204,15 @@ function ItemsTabClass:ItemsTab(build)
 	self.controls.simpleFindUpgrade.shown = function()
 		return main.simpleMode
 	end
-	self.controls.simpleFindUpgrade.tooltipText = "Pick a slot, what you want more of, and a budget.\nWe search the trade site and list the best value items first."
-	self.controls.simpleShopFirst = new("ButtonControl"):ButtonControl({ "TOPLEFT", self, "TOPLEFT" }, { selectorsXOffset, 56, 236, 18 }, "", function()
-		self.simpleFinder:Open(SimpleGear.GetShopFirst(self))
-	end)
-	self.controls.simpleShopFirst.label = function()
-		return colorCodes.WARNING .. "Shop first: ^7" .. (SimpleGear.GetShopFirst(self) or "")
+	self.controls.simpleFindUpgrade.tooltipFunc = function(tooltip)
+		tooltip:Clear()
+		tooltip:AddLine(16, "^7Pick a slot, what you want more of, and a budget.")
+		tooltip:AddLine(16, "^7We search the trade site and list the best value items first.")
+		local shopFirst = SimpleGear.GetShopFirst(self)
+		if shopFirst then
+			tooltip:AddLine(16, colorCodes.WARNING .. "Suggested slot: " .. shopFirst)
+		end
 	end
-	self.controls.simpleShopFirst.shown = function()
-		return main.simpleMode and SimpleGear.GetShopFirst(self) ~= nil
-	end
-	self.controls.simpleShopFirst.tooltipText = "The slot where an upgrade should help you most right now (empty slots first, then your weakest item).\nClick to search the trade site for it."
 	-- Simple mode: three-step first-visit tour of the Gear screen
 	self.simpleTourSteps = {
 		{ target = function() return self.controls.simpleFindUpgrade end, title = "Find me an upgrade",
@@ -310,6 +308,12 @@ function ItemsTabClass:ItemsTab(build)
 				return self.build.calcsTab.mainEnv.modDB:Flag(nil, "EnableProsperosCoins")
 			end
 		end
+		if slotName:match("^Arm %d") or slotName:match("^Leg %d") then
+			-- Simple mode: hide Arm/Leg slots until you have something to put in them
+			slot.shown = function()
+				return not slot.inactive and (not main.simpleMode or slot.selItemId ~= 0 or #slot.items > 1)
+			end
+		end
 		if slotName == "Weapon 1" or slotName == "Weapon 2" or slotName == "Helmet" or slotName == "Gloves" or slotName == "Body Armour" or slotName == "Boots" or slotName == "Belt" or slotName == "Ring 1" or slotName == "Ring 2" or slotName == "Ring 3" then
 			-- Add Jewel Socket slots
 			if weaponSetSlots then
@@ -365,17 +369,22 @@ function ItemsTabClass:ItemsTab(build)
 		self.runeSlots[slotName] = runeSlot
 		t_insert(self.runeSlotOrder, slotName)
 		runeSlot.shown = function()
-			return self.build.calcsTab.mainEnv.modDB:Flag(nil, "SocketRunesOnCharacter")
+			if not self.build.calcsTab.mainEnv.modDB:Flag(nil, "SocketRunesOnCharacter") then
+				return false
+			end
+			-- Simple mode: hide character rune rows that are still empty
+			return not main.simpleMode or (self.activeItemSet[slotName] and self.activeItemSet[slotName].runeName or "None") ~= "None"
 		end
 	end
 
 	-- Passive tree dropdown controls
-	self.controls.specSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", prevSlot, "BOTTOMLEFT" }, { 0, 8, 216, 20 }, nil, function(index, value)
+	self.controls.specSelect = new("DropDownControl"):DropDownControl({ "TOPLEFT", prevSlot, "BOTTOMLEFT", true }, { 0, 8, 216, 20 }, nil, function(index, value)
 		if self.build.treeTab.specList[index] then
 			self.build.modFlag = true
 			self.build.treeTab:SetActiveSpec(index)
 		end
 	end)
+	self.controls.specSelect.collapseY = 6
 	self.controls.specSelect.anchor.collapse = true
 	self.controls.specSelect.enabled = function()
 		return #self.controls.specSelect.list > 1
@@ -494,6 +503,52 @@ your build if it's from the unique/template list.
 If there's 2 slots an item can go in,
 holding Shift will put it in the second.]])
 	self.controls.sharedItemList = new("SharedItemListControl"):SharedItemListControl({ "TOPLEFT", self.controls.craftDisplayItem, "BOTTOMLEFT" }, { 0, 232, 340, 308 }, self, true)
+
+	-- Simple mode: hide the expert panels (databases, shared items, custom items) and use plain instructions
+	local function advancedOnly()
+		return not main.simpleMode
+	end
+	self.controls.sharedItemList.shown = advancedOnly
+	self.controls.newDisplayItem.shown = advancedOnly
+	for _, name in ipairs({ "selectDBLabel", "uniqueButton", "rareButton", "uniqueDB", "rareDB" }) do
+		local control = self.controls[name]
+		local innerShown = control.shown
+		control.shown = function()
+			if main.simpleMode then
+				return false
+			end
+			if type(innerShown) == "function" then
+				return innerShown()
+			end
+			return innerShown ~= false
+		end
+	end
+	local advancedTip = self.controls.displayItemTip.label
+	self.controls.displayItemTip.label = function()
+		if not main.simpleMode then
+			return advancedTip
+		end
+		local lines = {
+			"^7Is an item better than what you wear?",
+			"",
+			"^7  1.  In game, hover the item and press " .. colorCodes.WARNING .. "Ctrl+C",
+			"^7  2.  Come back here and press " .. colorCodes.WARNING .. "Ctrl+V",
+			"",
+			"^7The item card will say " .. colorCodes.POSITIVE .. "Upgrade^7, " .. colorCodes.TIP .. "Sidegrade ^7or " .. colorCodes.NEGATIVE .. "Downgrade^7,",
+			"^7and warn you if a resistance or requirement suffers.",
+			"",
+			"^7The squares next to your slots:",
+			colorCodes.NEGATIVE .. "  empty   " .. colorCodes.WARNING .. "weakest items   " .. colorCodes.POSITIVE .. "fine",
+		}
+		local shopFirst = SimpleGear.GetShopFirst(self)
+		if shopFirst then
+			local result = SimpleGear.GetResult(self, shopFirst)
+			t_insert(lines, "")
+			t_insert(lines, colorCodes.WARNING .. "Shop first: ^7" .. shopFirst .. (result and result.empty and " (empty)" or " (weakest item)"))
+			t_insert(lines, "^7Use " .. colorCodes.WARNING .. "Find me an upgrade ^7to search the trade site for it.")
+		end
+		return table.concat(lines, "\n")
+	end
 
 	-- Display item
 	self.displayItemTooltip = new("Tooltip"):Tooltip()

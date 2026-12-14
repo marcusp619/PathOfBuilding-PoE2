@@ -512,33 +512,10 @@ function buildMode:Init(dbFileName, buildName, buildXML, convertBuild, importLin
 		self.buildFlag = true
 	end)
 	self.controls.statBoxAnchor = new("Control"):Control({ "TOPLEFT", self.controls.mainSkillMinionSkillStatSet, "BOTTOMLEFT", true }, { 0, 2, 0, 0 })
-	-- Simple mode: "What's next" checklist above the stats
+	-- Simple mode: "Getting started" checklist above the stats
 	self.simpleProgress = { }
-	local function simpleShown()
-		return main.simpleMode
-	end
-	self.controls.simpleChecklistLabel = new("LabelControl"):LabelControl({ "TOPLEFT", self.controls.statBoxAnchor, "BOTTOMLEFT", true }, { 0, 4, 0, 16 }, "^7What's next:")
-	self.controls.simpleChecklistLabel.shown = simpleShown
-	self.controls.simpleTour = new("ButtonControl"):ButtonControl({ "TOPLEFT", self.controls.statBoxAnchor, "BOTTOMLEFT", true }, { 180, 2, 120, 18 }, "Show me around", function()
-		self.viewMode = "ITEMS"
-		self.itemsTab:StartSimpleTour()
-	end)
-	self.controls.simpleTour.shown = simpleShown
-	local prevChecklistControl = self.controls.simpleChecklistLabel
-	for index, step in ipairs(self.simpleChecklist) do
-		local control = new("ButtonControl"):ButtonControl({ "TOPLEFT", prevChecklistControl, "BOTTOMLEFT", true }, { 0, index == 1 and 4 or 2, 300, 18 }, "", function()
-			step.go(self)
-		end)
-		control.label = function()
-			local done = step.done(self)
-			return (done and colorCodes.POSITIVE .. "[done] ^x9F9F9F" or "^7" .. index .. ". ") .. step.label
-		end
-		control.tooltipText = step.tip
-		control.shown = simpleShown
-		self.controls["simpleChecklist" .. index] = control
-		prevChecklistControl = control
-	end
-	self.controls.statBox = new("TextListControl"):TextListControl({ "TOPLEFT", prevChecklistControl, "BOTTOMLEFT", true }, { 0, 6, 300, 0 }, { { x = 170, align = "RIGHT_X" }, { x = 174, align = "LEFT" } })
+	self.controls.simpleChecklist = new("SimpleChecklistControl"):SimpleChecklistControl({ "TOPLEFT", self.controls.statBoxAnchor, "BOTTOMLEFT", true }, { 0, 4, 300, 0 }, self)
+	self.controls.statBox = new("TextListControl"):TextListControl({ "TOPLEFT", self.controls.simpleChecklist, "BOTTOMLEFT", true }, { 0, 6, 300, 0 }, { { x = 170, align = "RIGHT_X" }, { x = 174, align = "LEFT" } })
 	self.controls.statBox.collapseY = -2
 	self.controls.statBox.height = function(control)
 		local x, y = control:GetPos()
@@ -2493,7 +2470,7 @@ function buildMode:AddDisplayStatList(statList, actor, actorName)
 								})
 							end
 						end
-					elseif not (statData.hideStat) then
+					elseif not (statData.hideStat) and not (main.simpleMode and actorName == "player" and not buildMode.simpleStats[statData.stat]) then
 						-- Change the color of the stat label to red if cost exceeds pool
 						local colorOverride = nil
 						if actor.output[statData.stat.."Warning"] or (statData.warnFunc and statData.warnFunc(statVal, actor.output) and statData.warnColor) then
@@ -2700,10 +2677,23 @@ buildMode.simpleFightList = {
 }
 local simpleHiddenModes = { CALCS = true, CONFIG = true, NOTES = true, PARTY = true, COMPARE = true }
 
+-- Simple mode: the short list of side-bar stats a beginner needs (everything else is in Advanced view)
+buildMode.simpleStats = {
+	FullDPS = true, CombinedDPS = true, TotalDPS = true, TotalDot = true, TotalDotDPS = true, Speed = true,
+	PreEffectiveCritChance = true, CritChance = true,
+	LifeUnreserved = true, LifeUnreservedPercent = true, ManaUnreserved = true, ManaUnreservedPercent = true,
+	ManaCost = true, ManaPerSecondCost = true,
+	Str = true, Dex = true, Int = true, ReqStr = true, ReqDex = true, ReqInt = true,
+	TotalEHP = true, Life = true, EnergyShield = true, Mana = true, Ward = true,
+	Spirit = true, SpiritUnreserved = true,
+	FireResist = true, ColdResist = true, LightningResist = true, ChaosResist = true,
+	EffectiveMovementSpeedMod = true,
+}
+
 -- Simple mode "What's next" checklist: each step knows when it's done and where to go
 buildMode.simpleChecklist = {
 	{
-		label = "Bring in your character or a build",
+		label = "Bring in your character",
 		tip = "Import your character from your Path of Exile account, or paste a build code from a guide.",
 		done = function(build)
 			return build.importTab.lastItemsImport ~= nil or #build.itemsTab.itemOrderList > 0
@@ -2725,7 +2715,7 @@ buildMode.simpleChecklist = {
 		end,
 	},
 	{
-		label = "Check an item (Ctrl+C in game, Ctrl+V on Gear)",
+		label = "Check an item (Ctrl+V on Gear)",
 		tip = "Copy an item in game with Ctrl+C, then press Ctrl+V on the Gear tab to see if it's an upgrade.",
 		done = function(build)
 			return build.simpleProgress.checkedItem
@@ -2735,7 +2725,7 @@ buildMode.simpleChecklist = {
 		end,
 	},
 	{
-		label = "Find an upgrade on the trade site",
+		label = "Find an upgrade",
 		tip = "Pick a slot, a goal and a budget. We search the official trade site for you.",
 		done = function(build)
 			return build.simpleProgress.searched

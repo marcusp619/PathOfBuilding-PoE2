@@ -22,6 +22,7 @@ LoadModule("Modules/ModTools")
 LoadModule("Modules/ItemTools")
 LoadModule("Modules/CalcTools")
 LoadModule("Modules/BuildSiteTools")
+LoadModule("Modules/SimpleTheme")
 LoadModule("Modules/SimpleVerdict")
 LoadModule("Modules/SimpleGear")
 
@@ -1527,7 +1528,13 @@ function main:DrawBackground(viewPort, keepLayer)
 	if not keepLayer then
 		SetDrawLayer(nil, -100)
 	end
-	SetDrawColor(8 / 255, 12 / 255, 17 / 255)
+	if SimpleTheme.IsActive() then
+		-- Simple mode page background (textured=false rect, so set the exact colour)
+		local page = SimpleTheme.colors.page
+		SetDrawColor(page[1], page[2], page[3] + 0.0001)
+	else
+		SetDrawColor(8 / 255, 12 / 255, 17 / 255)
+	end
 	DrawImage(nil, viewPort.x, viewPort.y, viewPort.width, viewPort.height)
 	SetDrawColor(1, 1, 1, 1)
 	if not keepLayer then

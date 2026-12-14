@@ -22,11 +22,45 @@ SimpleGear.colors = {
 	OK = { 0.2, 1.0, 0.47 },
 }
 
+-- Can anything go in the off-hand with the current main-hand weapon? (Not with most two-handers.)
+function SimpleGear.OffhandUsable(itemsTab)
+	local weapon = itemsTab.slots["Weapon 1"] and itemsTab.items[itemsTab.slots["Weapon 1"].selItemId]
+	local base = weapon and weapon.base
+	if not base then
+		return true
+	end
+	local modDB = itemsTab.build.calcsTab and itemsTab.build.calcsTab.mainEnv and itemsTab.build.calcsTab.mainEnv.modDB
+	local function flag(name)
+		return modDB and modDB:Flag(nil, name)
+	end
+	if base.type == "Bow" or (base.tags and base.tags.onehand) then
+		return true
+	end
+	if base.type == "Staff" then
+		return flag("InstrumentsOfPower")
+	end
+	if base.type == "Talisman" then
+		return flag("LordOfTheWilds")
+	end
+	return flag("GiantsBlood") and base.tags and (base.tags.axe or base.tags.mace or base.tags.sword) or false
+end
+
+-- Slots Simple mode shows and scores: shown in PoB, and usable with the current weapon
+function SimpleGear.IsSlotUsable(itemsTab, slotName)
+	local slot = itemsTab.slots[slotName]
+	if not slot or not slot:IsShown() then
+		return false
+	end
+	if slotName == "Weapon 2" and slot.selItemId == 0 and not SimpleGear.OffhandUsable(itemsTab) then
+		return false
+	end
+	return true
+end
+
 local function shownSlotNames(itemsTab)
 	local names = { }
 	for _, slotName in ipairs(SimpleGear.slots) do
-		local slot = itemsTab.slots[slotName]
-		if slot and slot:IsShown() then
+		if SimpleGear.IsSlotUsable(itemsTab, slotName) then
 			t_insert(names, slotName)
 		end
 	end

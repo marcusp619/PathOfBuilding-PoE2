@@ -10,7 +10,7 @@ The calculations come from [Path of Building 2 Community](https://github.com/Pat
 
 ## Install (Windows 10 or 11)
 
-1. Download **`PoB2 Simple_x.y.z_x64-setup.exe`** from the [Releases page](https://github.com/marcusp619/PathOfBuilding-PoE2/releases).
+1. Download **`PoB2.Simple_x.y.z_x64-setup.exe`** from the [Releases page](https://github.com/marcusp619/PathOfBuilding-PoE2/releases).
 2. Run it. Windows may show **"Windows protected your PC"** because the app isn't signed yet. Click **More info**, then **Run anyway**.
 3. Open **PoB2 Simple** from the Start menu.
 

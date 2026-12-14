@@ -20,7 +20,8 @@ No Path of Building install is needed. Everything is included.
 
 ## How to use it
 
-**1. Bring in your build.** Paste a build code, or a pobb.in link. To get a code: in Path of Building use *Import/Export Build → Generate*. On poe.ninja, open a character and choose *Export to Path of Building*.
+**1. Bring in your build.** Paste a build code, or a pobb.in link. **Where do I get a build code?** on the start screen walks you through it:
+in Path of Building, *Import/Export Build → Generate → Copy*; on poe.ninja, open your character and copy the *Import Code for Path of Building* box.
 No build handy? Click **Try it with an example character** to play with a ready-made Sorceress, or pick a class under **Start fresh**.
 
 **2. Check your gear.** Your gear is sorted like a tier list:

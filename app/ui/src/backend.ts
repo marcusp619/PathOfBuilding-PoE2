@@ -91,7 +91,7 @@ export const api = {
 	// Downloads the new installer and starts it; the app closes itself
 	installUpdate: (url: string) => shell<void>("install_update", { url }),
 
-	// A build code, or a pobb.in / poe.ninja link to one
+	// A build code, or a pobb.in link to one
 	async importBuild(input: string): Promise<BuildState> {
 		let code = input.trim();
 		const pobbin = code.match(/pobb\.in\/(?:pob\/)?([\w-]+)/);
@@ -99,6 +99,8 @@ export const api = {
 			const res = await http({ url: `https://pobb.in/${pobbin[1]}/raw` });
 			if (res.status !== 200) throw new Error("Couldn't download that pobb.in build. Check the link.");
 			code = res.body.trim();
+		} else if (/poe\.ninja\//.test(code)) {
+			throw new Error("poe.ninja links can't be loaded directly. Open your character on poe.ninja and copy the text in the \"Import Code for Path of Building\" box instead.");
 		} else if (/^https?:\/\//.test(code)) {
 			throw new Error("Links from pobb.in work directly. For other sites, copy the build code (the long text) instead.");
 		}

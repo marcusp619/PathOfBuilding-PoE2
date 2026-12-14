@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { LuFileInput, LuUserPlus, LuShirt, LuClipboardPaste, LuSearch, LuSparkles } from "react-icons/lu";
 import { Pills } from "./Pills";
+import { BuildCodeHelp } from "./BuildCodeHelp";
 
 interface Props {
 	classes: string[];
@@ -33,7 +34,7 @@ export function Welcome({ classes, busy, error, onImport, onNew, onExample }: Pr
 			</div>
 
 			<div className="how">
-				<Step icon={<LuFileInput />} n={1} title="Bring in your build" text="Paste a build code from Path of Building, poe.ninja or a guide." />
+				<Step icon={<LuFileInput />} n={1} title="Bring in your build" text="Paste a build code from Path of Building, poe.ninja or a guide, or a pobb.in link." />
 				<Step icon={<LuClipboardPaste />} n={2} title="Paste an item" text="Hover it in game, Ctrl+C, then Ctrl+V here. You get Upgrade, Sidegrade or Downgrade." />
 				<Step icon={<LuSearch />} n={3} title="Find an upgrade" text="Pick a slot and a budget. We search the trade site for the best value for your build." />
 			</div>
@@ -58,9 +59,7 @@ export function Welcome({ classes, busy, error, onImport, onNew, onExample }: Pr
 							{busy ? "Loading…" : "Load build"}
 						</button>
 					</div>
-					<p className="muted small">
-						Where to get one: in Path of Building use Import/Export → Generate code. On poe.ninja, open a character and choose Export to Path of Building.
-					</p>
+					<BuildCodeHelp />
 				</section>
 				<section className="card">
 					<header className="card-head">

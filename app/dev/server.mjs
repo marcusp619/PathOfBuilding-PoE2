@@ -86,7 +86,7 @@ export function gzipBase64Url(text) {
 	return zlib.gzipSync(Buffer.from(text, "utf8")).toString("base64").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
-const allowedHosts = new Set(["www.pathofexile.com", "pathofexile.com", "pobb.in", "poe.ninja"]);
+const allowedHosts = new Set(["www.pathofexile.com", "pathofexile.com", "pobb.in"]);
 
 // TRADE_FIXTURES=1 answers trade-site calls from app/test/fixtures, for offline testing.
 // Like the real site without a sign-in, it refuses weighted searches as "too complex".

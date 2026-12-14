@@ -23,12 +23,7 @@ const B64_LENIENT: GeneralPurpose = GeneralPurpose::new(
     GeneralPurposeConfig::new().with_decode_padding_mode(DecodePaddingMode::Indifferent),
 );
 
-const ALLOWED_HOSTS: &[&str] = &[
-    "www.pathofexile.com",
-    "pathofexile.com",
-    "pobb.in",
-    "poe.ninja",
-];
+const ALLOWED_HOSTS: &[&str] = &["www.pathofexile.com", "pathofexile.com", "pobb.in"];
 const USER_AGENT: &str = "PoB2-Simple/0.1 (github.com/marcusp619/PathOfBuilding-PoE2)";
 
 #[tauri::command]
